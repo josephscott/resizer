@@ -58,6 +58,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: "Not Now")
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn {
+            // Re-registers Resizer if its entry was removed from the list
+            // (macOS then shows its own prompt again); otherwise a no-op.
+            AccessibilityPermission.requestPrompt()
             AccessibilityPermission.openSystemSettings()
         }
     }
