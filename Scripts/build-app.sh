@@ -5,8 +5,8 @@
 #   CODESIGN_IDENTITY="My Cert" Scripts/build-app.sh
 #
 # Signing identity, in order of preference:
-#   1. $CODESIGN_IDENTITY, if set
-#   2. a certificate named "Resizer Local Signing" in your keychain
+#   1. $CODESIGN_IDENTITY, if set (a certificate name or SHA-1 hash)
+#   2. the code signing certificate in your keychain, if there is exactly one
 #   3. ad-hoc ("-")
 #
 # macOS ties the Accessibility permission to the app's code signature. With
@@ -14,24 +14,35 @@
 # must remove and re-add Resizer under System Settings → Privacy & Security →
 # Accessibility. A certificate keeps the signature stable across rebuilds.
 #
-# To create the local certificate: Keychain Access → Certificate Assistant →
-# Create a Certificate, name "Resizer Local Signing", Identity Type
-# "Self-Signed Root", Certificate Type "Code Signing".
+# To create a local certificate: Keychain Access → Certificate Assistant →
+# Create a Certificate, Identity Type "Self-Signed Root", Certificate Type
+# "Code Signing".
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-LOCAL_IDENTITY="Resizer Local Signing"
 APP="build/Resizer.app"
 
+IDENTITY="-"
+IDENTITY_NAME=""
 if [ -n "${CODESIGN_IDENTITY:-}" ]; then
     IDENTITY="$CODESIGN_IDENTITY"
-# No -v: a self-signed certificate is not "valid" to the system trust policy,
-# but codesign can still sign with it.
-elif security find-identity -p codesigning 2>/dev/null | grep -q "\"$LOCAL_IDENTITY\""; then
-    IDENTITY="$LOCAL_IDENTITY"
+    IDENTITY_NAME="$CODESIGN_IDENTITY"
 else
-    IDENTITY="-"
+    # No -v: a self-signed certificate is not "valid" to the system trust
+    # policy, but codesign can still sign with it. Lines look like:
+    #   1) <40-hex-hash> "Certificate Name" (CSSMERR_TP_NOT_TRUSTED)
+    # A trusted certificate is listed twice, hence the de-duplication by hash.
+    FOUND="$(security find-identity -p codesigning 2>/dev/null \
+        | grep -E '^ +[0-9]+\) [0-9A-F]{40} "' | sort -u -k2,2 || true)"
+    COUNT="$(printf '%s' "$FOUND" | grep -c . || true)"
+    if [ "$COUNT" = "1" ]; then
+        # Sign by hash so a similarly named certificate can never be picked.
+        IDENTITY="$(printf '%s' "$FOUND" | awk '{print $2}')"
+        IDENTITY_NAME="$(printf '%s' "$FOUND" | sed -E 's/^[^"]*"([^"]*)".*$/\1/')"
+    elif [ "$COUNT" != "0" ]; then
+        echo "Found $COUNT code signing certificates; set CODESIGN_IDENTITY to choose one. Using ad-hoc signing." >&2
+    fi
 fi
 
 swift build -c release
@@ -51,5 +62,5 @@ codesign --force --sign "$IDENTITY" --identifier org.josephscott.Resizer "$APP"
 if [ "$IDENTITY" = "-" ]; then
     echo "Built $APP (ad-hoc signed: Accessibility access must be re-granted after each build)"
 else
-    echo "Built $APP (signed with \"$IDENTITY\")"
+    echo "Built $APP (signed with \"$IDENTITY_NAME\")"
 fi
