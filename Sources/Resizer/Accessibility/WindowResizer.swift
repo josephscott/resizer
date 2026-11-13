@@ -36,17 +36,71 @@ enum ResizeError: Error, Equatable {
     }
 }
 
-// STUB — owned by the "accessibility engine" task. Keep these signatures.
 enum WindowResizer {
     /// Resizes `target` to `size` (points), keeping its top-left corner in
     /// place unless that would push the window off its screen, then raises it.
     static func resize(_ target: WindowTarget, to size: CGSize) -> Result<ResizeResult, ResizeError> {
-        .failure(.windowNotFound)
+        guard AccessibilityPermission.isGranted else { return .failure(.notTrusted) }
+        guard let window = WindowLocator.axWindow(for: target) else { return .failure(.windowNotFound) }
+
+        if AXAttr.bool(window, "AXFullScreen") == true { return .failure(.fullScreen) }
+
+        var settable: DarwinBoolean = false
+        guard AXUIElementIsAttributeSettable(window, kAXSizeAttribute as CFString, &settable) == .success,
+              settable.boolValue
+        else { return .failure(.notResizable) }
+
+        // Chrome/Electron apps animate or ignore AX resizes while enhanced
+        // user interface is on, so switch it off for the duration.
+        let app = AXUIElementCreateApplication(target.pid)
+        AXUIElementSetMessagingTimeout(app, 1.0)
+        let enhancedKey = "AXEnhancedUserInterface"
+        let wasEnhanced = AXAttr.bool(app, enhancedKey) == true
+        if wasEnhanced { AXAttr.set(app, enhancedKey, bool: false) }
+        defer { if wasEnhanced { AXAttr.set(app, enhancedKey, bool: true) } }
+
+        let currentOrigin = AXAttr.point(window, kAXPositionAttribute) ?? target.frame.origin
+        let currentSize = AXAttr.size(window, kAXSizeAttribute) ?? target.frame.size
+        let currentFrame = CGRect(origin: currentOrigin, size: currentSize)
+
+        var newOrigin = currentOrigin
+        if let visible = Geometry.visibleFrameQuartz(containing: currentFrame) {
+            newOrigin = adjustedOrigin(current: currentOrigin, newSize: size, visibleFrame: visible)
+        }
+
+        let firstSet = AXAttr.set(window, kAXSizeAttribute, size: size)
+        if firstSet != .success { return .failure(.apiFailure(firstSet.rawValue)) }
+
+        if abs(newOrigin.x - currentOrigin.x) > 0.5 || abs(newOrigin.y - currentOrigin.y) > 0.5 {
+            AXAttr.set(window, kAXPositionAttribute, point: newOrigin) // some windows can't move; ignore
+        }
+
+        // macOS may clamp the first size change against the screen edge when
+        // the window didn't fit at its old position; setting again after the
+        // move gets the true size.
+        AXAttr.set(window, kAXSizeAttribute, size: size)
+
+        guard let actual = AXAttr.size(window, kAXSizeAttribute) else {
+            return .failure(.apiFailure(AXError.cannotComplete.rawValue))
+        }
+
+        AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+        AXAttr.set(window, kAXMainAttribute, bool: true)
+        NSRunningApplication(processIdentifier: target.pid)?.activate()
+
+        return .success(ResizeResult(requested: size, actual: actual))
     }
 
     /// Pure helper: where the window's top-left should be so that a window of
     /// `newSize` stays inside `visibleFrame`. All values in Quartz coordinates.
     static func adjustedOrigin(current: CGPoint, newSize: CGSize, visibleFrame: CGRect) -> CGPoint {
-        current
+        var origin = current
+        if current.x + newSize.width > visibleFrame.maxX {
+            origin.x = max(visibleFrame.minX, visibleFrame.maxX - newSize.width)
+        }
+        if current.y + newSize.height > visibleFrame.maxY {
+            origin.y = max(visibleFrame.minY, visibleFrame.maxY - newSize.height)
+        }
+        return origin
     }
 }
