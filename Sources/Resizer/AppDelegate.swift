@@ -36,9 +36,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func presentPermissionAlert() {
-        // Registers Resizer in the Accessibility list so the user only has to
-        // flip the switch.
-        AccessibilityPermission.requestPrompt()
+        // The first time, macOS shows its own prompt, which also adds Resizer
+        // to the Accessibility list. It only ever appears once, so later
+        // attempts get our alert instead of the two stacking up.
+        let promptedKey = "didShowSystemAccessibilityPrompt"
+        if !UserDefaults.standard.bool(forKey: promptedKey) {
+            UserDefaults.standard.set(true, forKey: promptedKey)
+            AccessibilityPermission.requestPrompt()
+            return
+        }
 
         let alert = NSAlert()
         alert.alertStyle = .informational
