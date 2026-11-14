@@ -5,12 +5,17 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
     private let store: SizeStore
     private let onPick: (WindowSize) -> Void
     private let onEditSizes: () -> Void
+    private let onAbout: () -> Void
     private let statusItem: NSStatusItem
 
-    init(store: SizeStore, onPick: @escaping (WindowSize) -> Void, onEditSizes: @escaping () -> Void) {
+    init(store: SizeStore,
+         onPick: @escaping (WindowSize) -> Void,
+         onEditSizes: @escaping () -> Void,
+         onAbout: @escaping () -> Void) {
         self.store = store
         self.onPick = onPick
         self.onEditSizes = onEditSizes
+        self.onAbout = onAbout
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         super.init()
 
@@ -78,6 +83,9 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
+        let about = NSMenuItem(title: "About Resizer", action: #selector(showAbout(_:)), keyEquivalent: "")
+        about.target = self
+        menu.addItem(about)
         let quit = NSMenuItem(title: "Quit Resizer", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.target = NSApp
         menu.addItem(quit)
@@ -93,6 +101,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     @objc private func editSizes(_ sender: NSMenuItem) {
         onEditSizes()
+    }
+
+    @objc private func showAbout(_ sender: NSMenuItem) {
+        onAbout()
     }
 
     @objc private func grantAccess(_ sender: NSMenuItem) {

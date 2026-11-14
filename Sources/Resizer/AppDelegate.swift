@@ -10,7 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusMenu = StatusMenuController(
             store: store,
             onPick: { [weak self] size in self?.startPick(size) },
-            onEditSizes: { [weak self] in self?.showSizeEditor() }
+            onEditSizes: { [weak self] in self?.showSizeEditor() },
+            onAbout: { [weak self] in self?.showAbout() }
         )
     }
 
@@ -28,16 +29,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showSizeEditor() {
         pickController.cancel()
-        // Only the editor window needs the hidden main menu (for ⌘C/⌘V/⌘W),
-        // and building it at launch costs about 0.7 MB that most sessions
-        // never use.
-        if NSApp.mainMenu == nil {
-            NSApp.mainMenu = MainMenu.make()
-        }
+        installMainMenu()
         if sizeEditor == nil {
             sizeEditor = SizeEditorWindowController(store: store)
         }
         sizeEditor?.show()
+    }
+
+    private func showAbout() {
+        pickController.cancel()
+        installMainMenu()
+        AboutPanel.show()
+    }
+
+    /// Only Resizer's own windows need the hidden main menu (for ⌘C/⌘V/⌘W),
+    /// and building it at launch costs about 0.7 MB that most sessions never
+    /// use, so it is installed the first time one of them opens.
+    private func installMainMenu() {
+        if NSApp.mainMenu == nil {
+            NSApp.mainMenu = MainMenu.make()
+        }
     }
 
     private func presentPermissionAlert() {
