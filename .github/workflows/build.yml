@@ -1,0 +1,56 @@
+name: Build
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels the build still running for it.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Needs Xcode 16 or later for Swift 6 (see Package.swift).
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      # No certificate on the runner, so sign ad-hoc. These builds are for
+      # checking and testing only; releases are built locally (RELEASING.md).
+      CODESIGN_IDENTITY: "-"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Build app
+        run: make app
+
+      - name: Check signature
+        run: make verify
+
+      - name: Check universal binary
+        run: |
+          archs="$(lipo -archs build/Resizer.app/Contents/MacOS/Resizer)"
+          echo "Architectures: $archs"
+          for arch in arm64 x86_64; do
+            case " $archs " in
+              *" $arch "*) ;;
+              *) echo "::error::Missing $arch slice"; exit 1 ;;
+            esac
+          done
+
+      - name: Package zip
+        run: make zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Resizer-${{ github.event.pull_request.number && format('pr{0}', github.event.pull_request.number) || github.ref_name }}
+          path: build/Resizer.zip
+          retention-days: 14
