@@ -4,6 +4,9 @@ Changes people using Resizer will notice. Add each one under Unreleased as it la
 
 ## Unreleased
 
+
+## 1.1.0 - 2026-11-13
+
 First public release.
 
 - Pick a size from the menu bar, then click a window to resize it. With the menu open, 1–9 picks a size.
