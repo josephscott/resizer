@@ -1,0 +1,73 @@
+# Resizer build tasks. Run `make help` for the list.
+#
+# Scripts/build-app.sh does the real work of assembling and signing the app;
+# this Makefile wraps it and adds the everyday run/install/inspect chores.
+#
+# Signing: set CODESIGN_IDENTITY to pick a certificate, e.g.
+#   make CODESIGN_IDENTITY="My Cert"
+# The app is rebuilt only when sources change, so after changing the identity
+# force a rebuild with `make -B app`.
+
+APP_NAME    := Resizer
+APP         := build/$(APP_NAME).app
+APP_BIN     := $(APP)/Contents/MacOS/$(APP_NAME)
+INSTALL_DIR ?= /Applications
+
+SOURCES := $(shell find Sources -name '*.swift') Package.swift
+INPUTS  := $(SOURCES) Resources/Info.plist Resources/AppIcon.icns Scripts/build-app.sh
+
+export CODESIGN_IDENTITY
+
+.DEFAULT_GOAL := app
+.PHONY: app debug run stop status verify install uninstall icon clean help
+
+## app        Build and sign build/Resizer.app (release, stripped)
+app: $(APP_BIN)
+
+$(APP_BIN): $(INPUTS)
+	Scripts/build-app.sh
+
+## debug      Debug build of the bare executable (no .app bundle)
+debug:
+	swift build
+
+## run        Build, quit any running Resizer, and launch the new build
+run: app stop
+	open "$(APP)"
+
+## stop       Quit any running Resizer
+stop:
+	@pkill -x "$(APP_NAME)" && echo "Stopped $(APP_NAME)" || true
+
+## status     Report whether the built app has Accessibility access
+status: app
+	@out="$$(mktemp)"; \
+	open -n -W --stdout "$$out" "$(APP)" --args --accessibility-status; \
+	printf 'Accessibility: '; cat "$$out"; rm -f "$$out"
+
+## verify     Check the code signature and show who signed the app
+verify: app
+	codesign --verify --strict --verbose=2 "$(APP)"
+	@codesign -dvv "$(APP)" 2>&1 | grep -E '^(Identifier|Authority|Signature|TeamIdentifier)='
+
+## install    Copy the app to /Applications (override with INSTALL_DIR=...)
+install: app stop
+	rm -rf "$(INSTALL_DIR)/$(APP_NAME).app"
+	ditto "$(APP)" "$(INSTALL_DIR)/$(APP_NAME).app"
+	@echo "Installed $(INSTALL_DIR)/$(APP_NAME).app"
+
+## uninstall  Remove the installed app
+uninstall: stop
+	rm -rf "$(INSTALL_DIR)/$(APP_NAME).app"
+
+## icon       Regenerate Resources/AppIcon.icns
+icon:
+	swift Scripts/make-icon.swift
+
+## clean      Remove build products
+clean:
+	rm -rf build .build
+
+## help       List these targets
+help:
+	@sed -n 's/^## //p' $(MAKEFILE_LIST)
