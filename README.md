@@ -81,7 +81,7 @@ Builds are signed ad-hoc unless your keychain has a code signing certificate, or
 
 ## Releasing
 
-`make zip` builds `build/Resizer.zip`. Attach it to a GitHub release with that exact name, the install command depends on it.
+See [RELEASING.md](RELEASING.md).
 
 ## Privacy
 

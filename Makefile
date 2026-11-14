@@ -20,7 +20,7 @@ INPUTS  := $(SOURCES) Resources/Info.plist Resources/AppIcon.icns Scripts/build-
 export CODESIGN_IDENTITY
 
 .DEFAULT_GOAL := app
-.PHONY: app zip debug run stop status verify install uninstall icon clean help
+.PHONY: app zip version debug run stop status verify install uninstall icon clean help
 
 ## app        Build and sign build/Resizer.app (release, universal)
 app: $(APP_BIN)
@@ -37,6 +37,14 @@ $(ZIP): $(APP_BIN)
 	rm -f "$@"
 	ditto -c -k --keepParent "$(APP)" "$@"
 	@shasum -a 256 "$@"
+
+## version    Set the app version, e.g. make version V=1.2.0
+# sed rather than plutil/PlistBuddy, which re-sort the whole file.
+version:
+	@test -n "$(V)" || { echo "Usage: make version V=1.2.0"; exit 1; }
+	@sed -i '' -E '/<key>CFBundle(ShortVersionString|Version)<\/key>/{n;s|<string>[^<]*</string>|<string>$(V)</string>|;}' Resources/Info.plist
+	@plutil -lint -s Resources/Info.plist
+	@echo "Version: $$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist) ($$(plutil -extract CFBundleVersion raw Resources/Info.plist))"
 
 ## debug      Debug build of the bare executable (no .app bundle)
 debug:
