@@ -11,6 +11,7 @@
 APP_NAME    := Resizer
 APP         := build/$(APP_NAME).app
 APP_BIN     := $(APP)/Contents/MacOS/$(APP_NAME)
+ZIP         := build/$(APP_NAME).zip
 INSTALL_DIR ?= /Applications
 
 SOURCES := $(shell find Sources -name '*.swift') Package.swift
@@ -19,13 +20,23 @@ INPUTS  := $(SOURCES) Resources/Info.plist Resources/AppIcon.icns Scripts/build-
 export CODESIGN_IDENTITY
 
 .DEFAULT_GOAL := app
-.PHONY: app debug run stop status verify install uninstall icon clean help
+.PHONY: app zip debug run stop status verify install uninstall icon clean help
 
-## app        Build and sign build/Resizer.app (release)
+## app        Build and sign build/Resizer.app (release, universal)
 app: $(APP_BIN)
 
 $(APP_BIN): $(INPUTS)
 	Scripts/build-app.sh
+
+## zip        Package the app as build/Resizer.zip for a GitHub release
+zip: $(ZIP)
+
+# The README's install command downloads releases/latest/download/Resizer.zip,
+# so the release asset must keep this exact name. ditto keeps the signature.
+$(ZIP): $(APP_BIN)
+	rm -f "$@"
+	ditto -c -k --keepParent "$(APP)" "$@"
+	@shasum -a 256 "$@"
 
 ## debug      Debug build of the bare executable (no .app bundle)
 debug:

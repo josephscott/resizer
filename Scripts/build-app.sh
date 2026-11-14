@@ -23,6 +23,9 @@ cd "$(dirname "$0")/.."
 
 APP="build/Resizer.app"
 
+# Universal binary: runs natively on Apple silicon and Intel Macs.
+ARCHS="--arch arm64 --arch x86_64"
+
 IDENTITY="-"
 IDENTITY_NAME=""
 if [ -n "${CODESIGN_IDENTITY:-}" ]; then
@@ -45,9 +48,9 @@ else
     fi
 fi
 
-swift build -c release
+swift build -c release $ARCHS
 
-BIN="$(swift build -c release --show-bin-path)/Resizer"
+BIN="$(swift build -c release $ARCHS --show-bin-path)/Resizer"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
