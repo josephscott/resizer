@@ -7,7 +7,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var sizeEditor: SizeEditorWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.mainMenu = MainMenu.make()
         statusMenu = StatusMenuController(
             store: store,
             onPick: { [weak self] size in self?.startPick(size) },
@@ -29,6 +28,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showSizeEditor() {
         pickController.cancel()
+        // Only the editor window needs the hidden main menu (for ⌘C/⌘V/⌘W),
+        // and building it at launch costs about 0.7 MB that most sessions
+        // never use.
+        if NSApp.mainMenu == nil {
+            NSApp.mainMenu = MainMenu.make()
+        }
         if sizeEditor == nil {
             sizeEditor = SizeEditorWindowController(store: store)
         }

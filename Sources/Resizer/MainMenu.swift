@@ -2,7 +2,8 @@ import AppKit
 
 /// Resizer has no visible menu bar of its own (it is an accessory app), but
 /// AppKit routes keyboard shortcuts through `NSApp.mainMenu`. Without these
-/// items, ⌘C/⌘V/⌘Z/⌘W/⌘Q would not work in the size editor window.
+/// items, ⌘C/⌘V/⌘Z/⌘W/⌘Q would not work in the size editor window. It is
+/// installed the first time that window opens, not at launch.
 enum MainMenu {
     static func make() -> NSMenu {
         let main = NSMenu()
