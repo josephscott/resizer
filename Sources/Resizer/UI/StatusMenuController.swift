@@ -73,6 +73,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         let edit = NSMenuItem(title: "Edit Sizes…", action: #selector(editSizes(_:)), keyEquivalent: ",")
         edit.target = self
         menu.addItem(edit)
+        let login = NSMenuItem(title: "Open at Login", action: #selector(toggleOpenAtLogin(_:)), keyEquivalent: "")
+        login.target = self
+        login.state = LoginItem.isEnabled ? .on : .off
+        menu.addItem(login)
 
         if !AccessibilityPermission.isGranted {
             menu.addItem(.separator())
@@ -101,6 +105,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     @objc private func editSizes(_ sender: NSMenuItem) {
         onEditSizes()
+    }
+
+    @objc private func toggleOpenAtLogin(_ sender: NSMenuItem) {
+        LoginItem.toggle()
     }
 
     @objc private func showAbout(_ sender: NSMenuItem) {
