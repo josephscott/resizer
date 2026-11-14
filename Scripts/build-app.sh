@@ -52,9 +52,6 @@ BIN="$(swift build -c release --show-bin-path)/Resizer"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Resizer"
-# Drop symbol and debug tables: roughly 40% of the binary, never used at run
-# time. Crash reports for this build will show addresses instead of names.
-strip -rSTx "$APP/Contents/MacOS/Resizer"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 if [ -f Resources/AppIcon.icns ]; then
     cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"

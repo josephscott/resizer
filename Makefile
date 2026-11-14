@@ -21,7 +21,7 @@ export CODESIGN_IDENTITY
 .DEFAULT_GOAL := app
 .PHONY: app debug run stop status verify install uninstall icon clean help
 
-## app        Build and sign build/Resizer.app (release, stripped)
+## app        Build and sign build/Resizer.app (release)
 app: $(APP_BIN)
 
 $(APP_BIN): $(INPUTS)
