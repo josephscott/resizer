@@ -103,14 +103,15 @@ defer { try? fm.removeItem(at: tmp) }
 let entries: [(String, Int)] = [
     ("icon_16x16", 16), ("icon_16x16@2x", 32), ("icon_32x32", 32), ("icon_32x32@2x", 64),
     ("icon_128x128", 128), ("icon_128x128@2x", 256), ("icon_256x256", 256), ("icon_256x256@2x", 512),
-    ("icon_512x512", 512), ("icon_512x512@2x", 1024),
+    ("icon_512x512", 512),
+    // No 1024 px image (icon_512x512@2x): it alone was half the file, and a
+    // menu-bar-only app's icon is rarely shown larger than 512 px.
 ]
 for (name, px) in entries {
-    let data = renderPNG(pixels: px)
-    try data.write(to: iconset.appendingPathComponent("\(name).png"))
-    if px == 1024, name == "icon_512x512@2x", let p = previewPath {
-        try data.write(to: URL(fileURLWithPath: p))
-    }
+    try renderPNG(pixels: px).write(to: iconset.appendingPathComponent("\(name).png"))
+}
+if let p = previewPath {
+    try renderPNG(pixels: 1024).write(to: URL(fileURLWithPath: p))
 }
 
 let out = URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("Resources/AppIcon.icns")
