@@ -81,7 +81,7 @@ Builds are signed ad-hoc unless your keychain has a code signing certificate, or
 
 ## Releasing
 
-See [RELEASING.md](RELEASING.md).
+See [RELEASING.md](RELEASING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Privacy
 

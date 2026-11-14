@@ -20,7 +20,7 @@ INPUTS  := $(SOURCES) Resources/Info.plist Resources/AppIcon.icns Scripts/build-
 export CODESIGN_IDENTITY
 
 .DEFAULT_GOAL := app
-.PHONY: app zip version debug run stop status verify install uninstall icon clean help
+.PHONY: app zip version notes debug run stop status verify install uninstall icon clean help
 
 ## app        Build and sign build/Resizer.app (release, universal)
 app: $(APP_BIN)
@@ -45,6 +45,15 @@ version:
 	@sed -i '' -E '/<key>CFBundle(ShortVersionString|Version)<\/key>/{n;s|<string>[^<]*</string>|<string>$(V)</string>|;}' Resources/Info.plist
 	@plutil -lint -s Resources/Info.plist
 	@echo "Version: $$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist) ($$(plutil -extract CFBundleVersion raw Resources/Info.plist))"
+
+## notes      Print release notes: V's CHANGELOG.md section and the zip's SHA-256
+# Prints only the notes, so it can be piped to `gh release create --notes-file -`.
+notes:
+	@test -n "$(V)" || { echo "Usage: make notes V=1.2.0" >&2; exit 1; }
+	@test -f "$(ZIP)" || { echo "$(ZIP) is missing, run make zip first" >&2; exit 1; }
+	@notes="$$(awk -v v='$(V)' '/^## /{f = ($$2 == v); next} f { if ($$0 == "") { b++; next } if (n++) for (; b > 0; b--) print ""; b = 0; print }' CHANGELOG.md)"; \
+	test -n "$$notes" || { echo "CHANGELOG.md has no '## $(V)' section" >&2; exit 1; }; \
+	printf '%s\n\nSHA-256 of Resizer.zip: %s\n' "$$notes" "$$(shasum -a 256 '$(ZIP)' | cut -d ' ' -f 1)"
 
 ## debug      Debug build of the bare executable (no .app bundle)
 debug:

@@ -18,6 +18,8 @@ Replace `1.2.0` with the new version.
    make version V=1.2.0
    ```
 
+   In `CHANGELOG.md`, rename `## Unreleased` to `## 1.2.0 - YYYY-MM-DD` with today's date. Add a new empty `## Unreleased` above it.
+
 3. Build from scratch and try it:
 
    ```bash
@@ -46,17 +48,19 @@ Replace `1.2.0` with the new version.
    make zip
    ```
 
-   This prints the zip's SHA-256. Keep it for the release notes.
-
-7. Create the GitHub release and attach the zip:
+7. Create the GitHub release and attach the zip. `make notes` prints the version's `CHANGELOG.md` section and the zip's SHA-256 for the release notes:
 
    ```bash
-   gh release create v1.2.0 build/Resizer.zip --title "Resizer 1.2.0" --notes "What changed. SHA-256: <hash>"
+   make notes V=1.2.0 | gh release create v1.2.0 build/Resizer.zip --title "Resizer 1.2.0" --notes-file -
    ```
 
-   Without `gh` (`brew install gh`): on GitHub go to Releases → Draft a new release, pick the `v1.2.0` tag, attach `build/Resizer.zip` and publish. Leave "Set as the latest release" checked.
+   Without `gh` (`brew install gh`): on GitHub go to Releases → Draft a new release, pick the `v1.2.0` tag, paste the output of `make notes V=1.2.0`, attach `build/Resizer.zip` and publish. Leave "Set as the latest release" checked.
 
 8. Test the install command from the README on a Mac, or a user account, that has the previous version. Check About Resizer shows the new version.
+
+## Changelog
+
+Add a line under `## Unreleased` in `CHANGELOG.md` for each change people will notice, in the same commit as the change. Skip internal changes.
 
 ## Versions
 

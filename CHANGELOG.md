@@ -1,0 +1,16 @@
+# Changelog
+
+Changes people using Resizer will notice. Add each one under Unreleased as it lands. RELEASING.md covers turning Unreleased into a version.
+
+## Unreleased
+
+First public release.
+
+- Pick a size from the menu bar, then click a window to resize it. With the menu open, 1–9 picks a size.
+- Shift-click to resize several windows in a row. Esc finishes.
+- Edit Sizes window to add, remove, name and reorder sizes.
+- Shows a message when an app limits a window's size or won't let it be resized.
+- Asks for Accessibility access and links to the right place in System Settings.
+- Open at Login menu toggle.
+- About Resizer menu item, showing the version.
+- Universal app, runs on Apple silicon and Intel Macs. Requires macOS 14 or later.
