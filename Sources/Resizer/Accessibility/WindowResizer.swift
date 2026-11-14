@@ -38,8 +38,12 @@ enum ResizeError: Error, Equatable {
 
 enum WindowResizer {
     /// Resizes `target` to `size` (points), keeping its top-left corner in
-    /// place unless that would push the window off its screen, then raises it.
-    static func resize(_ target: WindowTarget, to size: CGSize) -> Result<ResizeResult, ResizeError> {
+    /// place unless that would push the window off its screen. With
+    /// `bringToFront`, it then raises the window and activates its app; pick
+    /// mode passes false while it stays open, since activating another app
+    /// would end it.
+    static func resize(_ target: WindowTarget, to size: CGSize,
+                       bringToFront shouldBringToFront: Bool = true) -> Result<ResizeResult, ResizeError> {
         guard AccessibilityPermission.isGranted else { return .failure(.notTrusted) }
         guard let window = WindowLocator.axWindow(for: target) else { return .failure(.windowNotFound) }
 
@@ -84,11 +88,24 @@ enum WindowResizer {
             return .failure(.apiFailure(AXError.cannotComplete.rawValue))
         }
 
-        AXUIElementPerformAction(window, kAXRaiseAction as CFString)
-        AXAttr.set(window, kAXMainAttribute, bool: true)
-        NSRunningApplication(processIdentifier: target.pid)?.activate()
+        if shouldBringToFront { bringToFront(window, pid: target.pid) }
 
         return .success(ResizeResult(requested: size, actual: actual))
+    }
+
+    /// Raises `target` and activates its app. Returns false, doing nothing,
+    /// if the window is gone.
+    @discardableResult
+    static func bringToFront(_ target: WindowTarget) -> Bool {
+        guard let window = WindowLocator.axWindow(for: target) else { return false }
+        bringToFront(window, pid: target.pid)
+        return true
+    }
+
+    private static func bringToFront(_ window: AXUIElement, pid: pid_t) {
+        AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+        AXAttr.set(window, kAXMainAttribute, bool: true)
+        NSRunningApplication(processIdentifier: pid)?.activate()
     }
 
     /// Pure helper: where the window's top-left should be so that a window of

@@ -2,7 +2,8 @@ import AppKit
 
 /// Runs "pick mode": after the user chooses a size, shows a crosshair cursor,
 /// highlights the window under the pointer, and resizes the window that gets
-/// clicked.
+/// clicked. Shift-click resizes and stays in pick mode for more windows; Esc
+/// (or a plain click) finishes.
 final class PickController {
     private(set) var isActive = false
 
@@ -18,6 +19,8 @@ final class PickController {
     private var timer: Timer?
     private var observers: [(center: NotificationCenter, token: NSObjectProtocol)] = []
     private var previousApp: NSRunningApplication?
+    /// The most recent Shift-click resize; brought forward when pick mode ends.
+    private var lastResized: WindowTarget?
 
     /// Enters pick mode for `size`. If already active, restarts with the new size.
     func begin(size: WindowSize) {
@@ -30,6 +33,7 @@ final class PickController {
         } else if !wasActive {
             previousApp = nil
         }
+        if !wasActive { lastResized = nil }
 
         self.size = size
         snapshot = WindowLocator.snapshot()
@@ -40,7 +44,7 @@ final class PickController {
             let view = OverlayView(frame: CGRect(origin: .zero, size: screen.frame.size))
             view.autoresizingMask = [.width, .height]
             view.onMouseMoved = { [weak self] in self?.updateHover() }
-            view.onLeftClick = { [weak self] in self?.handleClick() }
+            view.onLeftClick = { [weak self] shift in self?.handleClick(keepGoing: shift) }
             view.onRightClick = { [weak self] in self?.cancel() }
             view.onEscape = { [weak self] in self?.cancel() }
             window.contentView = view
@@ -70,10 +74,17 @@ final class PickController {
         self.timer = timer
     }
 
-    /// Leaves pick mode without resizing anything. Safe to call when inactive.
+    /// Leaves pick mode without resizing anything more. Safe to call when inactive.
     func cancel() {
         guard isActive else { return }
         leavePickMode()
+        returnFocus()
+    }
+
+    /// After leaving pick mode: bring forward the last Shift-clicked window,
+    /// or else go back to the app that was in front before pick mode.
+    private func returnFocus() {
+        if let lastResized, WindowResizer.bringToFront(lastResized) { return }
         previousApp?.activate()
     }
 
@@ -107,22 +118,35 @@ final class PickController {
 
     // MARK: Click
 
-    private func handleClick() {
+    /// `keepGoing` (Shift held) resizes without leaving pick mode or
+    /// switching apps, so more windows can be clicked.
+    private func handleClick(keepGoing: Bool) {
         guard isActive, let size else { return }
         let point = Geometry.quartzPoint(fromCocoa: NSEvent.mouseLocation)
         let target = WindowLocator.target(at: point, in: WindowLocator.snapshot())
-        let app = previousApp
+
+        if keepGoing {
+            guard let target else { return }
+            if case .success = resize(target, to: size, bringToFront: false) {
+                lastResized = target
+            }
+            refreshAfterResize()
+            return
+        }
 
         // Leave first so the resign-active observer can't re-enter.
         leavePickMode()
 
-        guard let target else {
-            app?.activate()
-            return
-        }
+        if let target, case .success = resize(target, to: size, bringToFront: true) { return }
+        returnFocus()
+    }
 
+    /// Resizes and reports any problem in the HUD.
+    private func resize(_ target: WindowTarget, to size: WindowSize,
+                        bringToFront: Bool) -> Result<ResizeResult, ResizeError> {
         let screen = Geometry.screen(containing: target.frame)
-        switch WindowResizer.resize(target, to: size.cgSize) {
+        let outcome = WindowResizer.resize(target, to: size.cgSize, bringToFront: bringToFront)
+        switch outcome {
         case .success(let result):
             if !result.isExact {
                 let name = target.appName.isEmpty ? "The app" : target.appName
@@ -133,7 +157,19 @@ final class PickController {
             }
         case .failure(let error):
             HUD.show(error.message, symbolName: "xmark.circle.fill", on: screen)
-            app?.activate()
+        }
+        return outcome
+    }
+
+    /// Moves the highlight to the window's new frame. Some apps settle their
+    /// size a moment after the resize, so look again shortly after.
+    private func refreshAfterResize() {
+        snapshot = WindowLocator.snapshot()
+        updateHover(force: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            guard let self, self.isActive else { return }
+            self.snapshot = WindowLocator.snapshot()
+            self.updateHover(force: true)
         }
     }
 

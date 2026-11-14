@@ -59,7 +59,6 @@ enum HUD {
                             styleMask: [.borderless, .nonactivatingPanel],
                             backing: .buffered, defer: false)
         panel.contentView = effect
-        panel.level = .statusBar
         panel.ignoresMouseEvents = true
         panel.backgroundColor = .clear
         panel.isOpaque = false
@@ -67,6 +66,8 @@ enum HUD {
         panel.isReleasedWhenClosed = false
         panel.animationBehavior = .none
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
+        // Above the pick mode overlay, which stays up while Shift-clicking.
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 1)
         panel.alphaValue = 0
         panel.orderFrontRegardless()
         self.panel = panel

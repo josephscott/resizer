@@ -24,7 +24,8 @@ final class OverlayWindow: NSWindow {
 /// Layer-backed view: a dim layer with a cut-out, an accent highlight and a size badge.
 final class OverlayView: NSView {
     var onMouseMoved: (() -> Void)?
-    var onLeftClick: (() -> Void)?
+    /// The argument is true when Shift was held.
+    var onLeftClick: ((Bool) -> Void)?
     var onRightClick: (() -> Void)?
     var onEscape: (() -> Void)?
 
@@ -178,7 +179,7 @@ final class OverlayView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        onLeftClick?()
+        onLeftClick?(event.modifierFlags.contains(.shift))
     }
 
     override func rightMouseDown(with event: NSEvent) {
