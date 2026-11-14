@@ -39,7 +39,7 @@ Replace `1.2.0` with the new version.
 5. Commit, tag and push:
 
    ```bash
-   git commit -am "Release 1.2.0" && git tag v1.2.0 && git push origin trunk v1.2.0
+   git commit -am "Release 1.2.0" && git tag 1.2.0 && git push origin trunk 1.2.0
    ```
 
 6. Build the zip:
@@ -48,15 +48,28 @@ Replace `1.2.0` with the new version.
    make zip
    ```
 
-7. Create the GitHub release and attach the zip. `make notes` prints the version's `CHANGELOG.md` section and the zip's SHA-256 for the release notes:
+7. Copy the release notes, the version's `CHANGELOG.md` section and the zip's SHA-256, to the clipboard:
 
    ```bash
-   make notes V=1.2.0 | gh release create v1.2.0 build/Resizer.zip --title "Resizer 1.2.0" --notes-file -
+   make notes V=1.2.0 | pbcopy
    ```
 
-   Without `gh` (`brew install gh`): on GitHub go to Releases → Draft a new release, pick the `v1.2.0` tag, paste the output of `make notes V=1.2.0`, attach `build/Resizer.zip` and publish. Leave "Set as the latest release" checked.
+8. Create the release on GitHub:
 
-8. Test the install command from the README on a Mac, or a user account, that has the previous version. Check About Resizer shows the new version.
+   1. Open https://github.com/josephscott/resizer/releases/new
+   2. Choose a tag: `1.2.0`.
+   3. Release title: `Resizer 1.2.0`.
+   4. Paste the notes into the description.
+   5. Drag `build/Resizer.zip` into the attachments box. Keep the name `Resizer.zip`.
+   6. Leave "Set as the latest release" checked and click **Publish release**.
+
+   To open the folder with the zip in Finder:
+
+   ```bash
+   open build
+   ```
+
+9. Test the install command from the README on a Mac, or a user account, that has the previous version. Check About Resizer shows the new version.
 
 ## Changelog
 

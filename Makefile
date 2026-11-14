@@ -47,7 +47,7 @@ version:
 	@echo "Version: $$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist) ($$(plutil -extract CFBundleVersion raw Resources/Info.plist))"
 
 ## notes      Print release notes: V's CHANGELOG.md section and the zip's SHA-256
-# Prints only the notes, so it can be piped to `gh release create --notes-file -`.
+# Prints only the notes, so it can be piped to pbcopy and pasted into the release.
 notes:
 	@test -n "$(V)" || { echo "Usage: make notes V=1.2.0" >&2; exit 1; }
 	@test -f "$(ZIP)" || { echo "$(ZIP) is missing, run make zip first" >&2; exit 1; }
