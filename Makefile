@@ -12,6 +12,8 @@ APP_NAME    := Resizer
 APP         := build/$(APP_NAME).app
 APP_BIN     := $(APP)/Contents/MacOS/$(APP_NAME)
 ZIP         := build/$(APP_NAME).zip
+DSYM        := build/$(APP_NAME).dSYM
+DSYM_ZIP    := $(DSYM).zip
 INSTALL_DIR ?= /Applications
 
 SOURCES := $(shell find Sources -name '*.swift') Package.swift
@@ -28,8 +30,8 @@ app: $(APP_BIN)
 $(APP_BIN): $(INPUTS)
 	Scripts/build-app.sh
 
-## zip        Package the app as build/Resizer.zip for a GitHub release
-zip: $(ZIP)
+## zip        Package the app and its debug symbols for a GitHub release
+zip: $(ZIP) $(DSYM_ZIP)
 
 # The README's install command downloads releases/latest/download/Resizer.zip,
 # so the release asset must keep this exact name. ditto keeps the signature.
@@ -37,6 +39,11 @@ $(ZIP): $(APP_BIN)
 	rm -f "$@"
 	ditto -c -k --keepParent "$(APP)" "$@"
 	@shasum -a 256 "$@"
+
+# Needed to read crash reports from this exact build (see build-app.sh).
+$(DSYM_ZIP): $(APP_BIN)
+	rm -f "$@"
+	ditto -c -k --keepParent "$(DSYM)" "$@"
 
 ## version    Set the app version, e.g. make version V=1.2.0
 # sed rather than plutil/PlistBuddy, which re-sort the whole file.

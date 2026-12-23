@@ -1,5 +1,6 @@
 #!/bin/bash
-# Builds build/Resizer.app from the Swift package.
+# Builds build/Resizer.app, and its debug symbols in build/Resizer.dSYM, from
+# the Swift package.
 #
 #   Scripts/build-app.sh
 #   CODESIGN_IDENTITY="My Cert" Scripts/build-app.sh
@@ -22,6 +23,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 APP="build/Resizer.app"
+DSYM="build/Resizer.dSYM"
 
 # Universal binary: runs natively on Apple silicon and Intel Macs.
 ARCHS="--arch arm64 --arch x86_64"
@@ -52,9 +54,18 @@ swift build -c release $ARCHS
 
 BIN="$(swift build -c release $ARCHS --show-bin-path)/Resizer"
 
-rm -rf "$APP"
+rm -rf "$APP" "$DSYM"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Resizer"
+
+# Ship without symbols, which are about a third of the binary. Crash reports
+# then show addresses; the dSYM turns them back into function names:
+#   atos -arch arm64 -o build/Resizer.dSYM/Contents/Resources/DWARF/Resizer \
+#        -l <load address> <address>
+# Strip before signing, since it changes the binary.
+dsymutil "$BIN" -o "$DSYM"
+strip "$APP/Contents/MacOS/Resizer"
+
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 if [ -f Resources/AppIcon.icns ]; then
     cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"

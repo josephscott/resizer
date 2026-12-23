@@ -5,6 +5,7 @@ Changes people using Resizer will notice. Add each one under Unreleased as it la
 ## Unreleased
 
 - Uses less memory, about 3 MB less when idle.
+- Smaller download.
 
 ## 1.1.0 - 2026-11-13
 

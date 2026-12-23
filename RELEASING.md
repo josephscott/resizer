@@ -42,7 +42,7 @@ Replace `1.2.0` with the new version.
    git commit -am "Release 1.2.0" && git tag 1.2.0 && git push origin trunk 1.2.0
    ```
 
-6. Build the zip:
+6. Build the zips, `Resizer.zip` with the app and `Resizer.dSYM.zip` with its debug symbols:
 
    ```bash
    make zip
@@ -60,10 +60,10 @@ Replace `1.2.0` with the new version.
    2. Choose a tag: `1.2.0`.
    3. Release title: `Resizer 1.2.0`.
    4. Paste the notes into the description.
-   5. Drag `build/Resizer.zip` into the attachments box. Keep the name `Resizer.zip`.
+   5. Drag `build/Resizer.zip` and `build/Resizer.dSYM.zip` into the attachments box. Keep the names. The app ships without symbols, so the dSYM is the only way to read a crash report from this build.
    6. Leave "Set as the latest release" checked and click **Publish release**.
 
-   To open the folder with the zip in Finder:
+   To open the folder with the zips in Finder:
 
    ```bash
    open build
