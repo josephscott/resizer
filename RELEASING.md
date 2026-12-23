@@ -42,38 +42,20 @@ Replace `1.2.0` with the new version.
    git commit -am "Release 1.2.0" && git tag 1.2.0 && git push origin trunk 1.2.0
    ```
 
-6. Publish the release:
+6. Build the release and open it on GitHub:
 
    ```bash
    make release V=1.2.0
    ```
 
-   It builds and uploads `Resizer.zip` with the app and `Resizer.dSYM.zip` with its debug symbols. The notes are the version's `CHANGELOG.md` section and the zip's SHA-256. It stops before publishing if the tag, version or signature is wrong.
+   It stops if the tag, version or signature is wrong. Then it builds the zips and opens the `build` folder and GitHub's new release page. The tag, title and notes are filled in; the notes are the version's `CHANGELOG.md` section and the SHA-256 of `Resizer.zip`.
 
-   This needs the [GitHub CLI](https://cli.github.com), signed in once with `gh auth login`. To publish without it, see below.
+7. Publish it on that page:
 
-7. Test the install command from the README on a Mac, or a user account, that has the previous version. Check About Resizer shows the new version.
+   1. Drag `build/Resizer.zip` and `build/Resizer.dSYM.zip` into the attachments box. Keep the names. The app ships without symbols, so the dSYM is the only way to read a crash report from this build.
+   2. Leave "Set as the latest release" checked and click **Publish release**.
 
-## Publishing without the GitHub CLI
-
-In place of step 6:
-
-1. Build the zips:
-
-   ```bash
-   make zip
-   ```
-
-2. Copy the release notes to the clipboard:
-
-   ```bash
-   make notes V=1.2.0 | pbcopy
-   ```
-
-3. Open https://github.com/josephscott/resizer/releases/new and choose the tag `1.2.0`. The title is `Resizer 1.2.0`.
-4. Paste the notes into the description.
-5. Drag `build/Resizer.zip` and `build/Resizer.dSYM.zip` into the attachments box. Keep the names. The app ships without symbols, so the dSYM is the only way to read a crash report from this build.
-6. Leave "Set as the latest release" checked and click **Publish release**.
+8. Test the install command from the README on a Mac, or a user account, that has the previous version. Check About Resizer shows the new version.
 
 ## Changelog
 

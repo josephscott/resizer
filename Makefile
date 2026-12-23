@@ -62,7 +62,7 @@ notes:
 	test -n "$$notes" || { echo "CHANGELOG.md has no '## $(V)' section" >&2; exit 1; }; \
 	printf '%s\n\nSHA-256 of Resizer.zip: %s\n' "$$notes" "$$(shasum -a 256 '$(ZIP)' | cut -d ' ' -f 1)"
 
-## release    Publish a pushed tag as a GitHub release, e.g. make release V=1.2.0
+## release    Build a pushed tag and open GitHub to publish it, e.g. make release V=1.2.0
 release:
 	@Scripts/release.sh "$(V)"
 

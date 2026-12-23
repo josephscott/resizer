@@ -1,23 +1,21 @@
 #!/bin/bash
-# Publishes a GitHub release with the app, its debug symbols and the notes.
+# Checks and builds a release, then opens GitHub's new release page with the
+# tag, title and notes filled in. Drag in the two zips and publish it there.
 #
 #   Scripts/release.sh 1.2.0      (or: make release V=1.2.0)
 #
-# Run it after the version's tag is pushed, see RELEASING.md. Every check runs
-# before anything is published.
+# Run it after the version's tag is pushed, see RELEASING.md.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-fail() { echo "Not released: $*" >&2; exit 1; }
+fail() { echo "Not ready to release: $*" >&2; exit 1; }
 
 V="${1:-}"
 [ -n "$V" ] || fail "no version given, e.g. make release V=1.2.0"
 
 APP="build/Resizer.app"
-
-command -v gh >/dev/null || fail "the GitHub CLI is missing, see https://cli.github.com"
-gh auth status >/dev/null 2>&1 || fail "not signed in to GitHub, run gh auth login"
+NEW_RELEASE="https://github.com/josephscott/resizer/releases/new"
 
 # The build must come from exactly what the tag points at, here and on GitHub.
 [ -z "$(git status --porcelain)" ] || fail "there are uncommitted changes"
@@ -41,6 +39,12 @@ esac
 
 NOTES="$(make -s notes V="$V")"
 
-# gh uploads the files to a draft first, so a failed upload is never public.
-printf '%s\n' "$NOTES" | gh release create "$V" build/Resizer.zip build/Resizer.dSYM.zip \
-    --verify-tag --title "Resizer $V" --notes-file -
+urlencode() { printf '%s' "$1" | perl -0777 -pe 's/([^A-Za-z0-9._~-])/sprintf("%%%02X", ord($1))/seg'; }
+
+open "$NEW_RELEASE?tag=$(urlencode "$V")&title=$(urlencode "Resizer $V")&body=$(urlencode "$NOTES")"
+open build
+
+echo
+echo "Resizer $V is ready. In the browser, drag in both files and publish:"
+echo "  build/Resizer.zip"
+echo "  build/Resizer.dSYM.zip"
