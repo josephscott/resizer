@@ -48,7 +48,7 @@ Replace `1.2.0` with the new version.
    make release V=1.2.0
    ```
 
-   It stops if the tag, version or signature is wrong. Then it builds `Resizer.zip` with the app and `Resizer.dSYM.zip` with its debug symbols, and pushes them to a temporary branch. The Release workflow on GitHub publishes them and deletes the branch. The notes are the version's `CHANGELOG.md` section and the SHA-256 of `Resizer.zip`. At the end it checks that the public download is the file built here.
+   It stops if the tag, version or signature is wrong, or a test fails. Then it builds `Resizer.zip` with the app and `Resizer.dSYM.zip` with its debug symbols, and pushes them to a temporary branch. The Release workflow on GitHub publishes them and deletes the branch. The notes are the version's `CHANGELOG.md` section and the SHA-256 of `Resizer.zip`. At the end it checks that the public download is the file built here.
 
    To look the release over before it is public, use `make release V=1.2.0 DRAFT=1`. Then publish the draft on GitHub.
 

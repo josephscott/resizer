@@ -33,6 +33,7 @@ TAG="$(git rev-parse -q --verify "refs/tags/$V")" || fail "there is no tag $V"
 [ "$(git ls-remote origin "refs/tags/$V" | cut -f 1)" = "$TAG" ] \
     || fail "tag $V is not on GitHub, run git push origin trunk $V"
 
+make test
 make zip verify
 
 # An ad-hoc signature changes with every build, so everyone would have to
