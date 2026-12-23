@@ -34,7 +34,7 @@ Replace `1.2.0` with the new version.
    make verify
    ```
 
-   `Authority=` should name your code signing certificate. Use the same certificate for every release. If it's missing the build is ad-hoc signed, don't ship that.
+   It should say `Authority=Resizer Signing`, see [Signing certificate](#signing-certificate).
 
 5. Commit, tag and push:
 
@@ -57,6 +57,14 @@ Replace `1.2.0` with the new version.
 7. Test the install command from the README on a Mac, or a user account, that has the previous version. Check About Resizer shows the new version.
 
 The app ships without symbols, so `Resizer.dSYM.zip` is the only way to read a crash report from that build.
+
+## Signing certificate
+
+Releases are signed with a self-signed certificate named `Resizer Signing`. macOS ties people's Accessibility permission to that exact certificate, so use the same one for every release. With any other, even a new one with the same name, everyone has to grant access again.
+
+- Keep a backup of the certificate and its private key, as a password-protected `.p12` file outside this repository. Anyone who has the key can sign an app that macOS treats as Resizer.
+- `codesign` can't sign with an expired certificate. Installed copies keep working after it expires.
+- 1.1.0 and 2.0.0 were signed with an earlier certificate, `Joseph Scott`.
 
 ## Changelog
 

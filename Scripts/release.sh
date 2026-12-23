@@ -36,12 +36,12 @@ TAG="$(git rev-parse -q --verify "refs/tags/$V")" || fail "there is no tag $V"
 make test
 make zip verify
 
-# An ad-hoc signature changes with every build, so everyone would have to
-# grant Accessibility access again.
+# macOS ties the Accessibility permission to the certificate. Signed any other
+# way, everyone would have to grant access again.
 SIGNATURE="$(codesign -dvv "$APP" 2>&1)"
 case "$SIGNATURE" in
-    *Authority=*) ;;
-    *) fail "the app is ad-hoc signed, rebuild it with your certificate: make -B app" ;;
+    *"Authority=Resizer Signing"*) ;;
+    *) fail "the app is not signed with the Resizer Signing certificate, rebuild it: make -B app" ;;
 esac
 
 WORK="$(mktemp -d)"

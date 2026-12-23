@@ -7,8 +7,9 @@
 #
 # Signing identity, in order of preference:
 #   1. $CODESIGN_IDENTITY, if set (a certificate name or SHA-1 hash)
-#   2. the code signing certificate in your keychain, if there is exactly one
-#   3. ad-hoc ("-")
+#   2. the certificate named "Resizer Signing", which signs the releases
+#   3. the code signing certificate in your keychain, if there is exactly one
+#   4. ad-hoc ("-")
 #
 # macOS ties the Accessibility permission to the app's code signature. With
 # ad-hoc signing the signature changes on every build, so after a rebuild you
@@ -40,6 +41,8 @@ else
     # A trusted certificate is listed twice, hence the de-duplication by hash.
     FOUND="$(security find-identity -p codesigning 2>/dev/null \
         | grep -E '^ +[0-9]+\) [0-9A-F]{40} "' | sort -u -k2,2 || true)"
+    RELEASE="$(printf '%s' "$FOUND" | grep -F '"Resizer Signing"' || true)"
+    if [ -n "$RELEASE" ]; then FOUND="$RELEASE"; fi
     COUNT="$(printf '%s' "$FOUND" | grep -c . || true)"
     if [ "$COUNT" = "1" ]; then
         # Sign by hash so a similarly named certificate can never be picked.
