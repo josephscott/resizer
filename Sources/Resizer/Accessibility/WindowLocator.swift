@@ -11,11 +11,17 @@ struct WindowTarget: Equatable {
     let appName: String
 }
 
-// Private-but-long-stable call that maps an AX window to its CGWindowID.
-@_silgen_name("_AXUIElementGetWindow")
-private func _AXUIElementGetWindow(_ element: AXUIElement, _ windowID: UnsafeMutablePointer<CGWindowID>) -> AXError
-
 enum WindowLocator {
+    /// Private-but-long-stable call that maps an AX window to its CGWindowID.
+    /// Looked up at run time because linking to it would stop Resizer from
+    /// opening on a macOS version without it. nil then, and windows are
+    /// matched by position and size instead.
+    static let getWindowID: (@convention(c) (AXUIElement, UnsafeMutablePointer<CGWindowID>) -> AXError)? = {
+        let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2) // the C macro isn't imported
+        guard let symbol = dlsym(rtldDefault, "_AXUIElementGetWindow") else { return nil }
+        return unsafeBitCast(symbol, to: (@convention(c) (AXUIElement, UnsafeMutablePointer<CGWindowID>) -> AXError).self)
+    }()
+
     /// All normal, visible windows of other apps on the current Space, ordered
     /// front to back. Excludes Resizer's own windows, the desktop, the Dock,
     /// the menu bar and other system chrome.
@@ -66,10 +72,12 @@ enum WindowLocator {
         for window in windows { AXUIElementSetMessagingTimeout(window, AXAttr.timeout) }
 
         // Preferred: exact match by window ID.
-        for window in windows {
-            var id: CGWindowID = 0
-            if _AXUIElementGetWindow(window, &id) == .success, id == target.windowID {
-                return window
+        if let getWindowID {
+            for window in windows {
+                var id: CGWindowID = 0
+                if getWindowID(window, &id) == .success, id == target.windowID {
+                    return window
+                }
             }
         }
 

@@ -29,6 +29,12 @@ final class WindowPlacementTests: XCTestCase {
         XCTAssertEqual(origin(1000, 400, 400, 300), CGPoint(x: 1000, y: 400))
     }
 
+    /// Fails if a macOS version drops the private call, leaving only matching
+    /// by position and size.
+    func testWindowIDLookupIsAvailable() {
+        XCTAssertNotNil(WindowLocator.getWindowID)
+    }
+
     func testRejectsValuesNoWindowHas() {
         XCTAssertTrue(AXAttr.isPlausible(-1440, 0, 16384))
         XCTAssertFalse(AXAttr.isPlausible(.nan))
