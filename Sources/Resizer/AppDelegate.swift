@@ -62,12 +62,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
+        // An entry can look turned on but not work, because it belongs to a
+        // copy signed with another certificate. Only removing it helps.
         let alert = NSAlert()
         alert.alertStyle = .informational
         alert.messageText = "Resizer needs Accessibility access"
         alert.informativeText = """
             macOS only lets apps resize other apps' windows after you allow it. \
             Turn on Resizer in System Settings → Privacy & Security → Accessibility, \
+            then pick a size again.
+
+            If it already looks turned on, remove it with the − button, \
             then pick a size again.
             """
         alert.addButton(withTitle: "Open System Settings")

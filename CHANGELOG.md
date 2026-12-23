@@ -5,6 +5,7 @@ Changes people using Resizer will notice. Add each one under Unreleased as it la
 ## Unreleased
 
 - **Accessibility access has to be turned on again after this update.** Resizer is signed with a new certificate, so macOS sees it as a different app. In System Settings → Privacy & Security → Accessibility, remove Resizer with the − button, then pick a size to turn it back on.
+- The message about Accessibility access explains what to do when Resizer already looks turned on.
 - About Resizer links to the project on GitHub.
 - A damaged entry in the saved sizes no longer resets the whole list.
 
