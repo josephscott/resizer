@@ -5,6 +5,7 @@ Changes people using Resizer will notice. Add each one under Unreleased as it la
 ## Unreleased
 
 - About Resizer links to the project on GitHub.
+- A damaged entry in the saved sizes no longer resets the whole list.
 
 ## 2.0.0 - 2026-12-22
 
