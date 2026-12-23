@@ -9,7 +9,7 @@ Requires macOS 14 (Sonoma) or later, on Apple silicon or Intel.
 1. Open Terminal and run:
 
    ```bash
-   curl -fsSL -o /tmp/Resizer.zip https://github.com/josephscott/resizer/releases/latest/download/Resizer.zip && rm -rf /Applications/Resizer.app && ditto -x -k /tmp/Resizer.zip /Applications && open /Applications/Resizer.app
+   d="$(mktemp -d)" && curl -fsSL -o "$d/Resizer.zip" https://github.com/josephscott/resizer/releases/latest/download/Resizer.zip && rm -rf /Applications/Resizer.app && ditto -x -k "$d/Resizer.zip" /Applications && rm -rf "$d" && open /Applications/Resizer.app
    ```
 
 2. Click the Resizer icon in the menu bar and pick a size. macOS asks for Accessibility access. Open System Settings and turn on Resizer.
