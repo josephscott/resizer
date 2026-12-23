@@ -42,20 +42,21 @@ Replace `1.2.0` with the new version.
    git commit -am "Release 1.2.0" && git tag 1.2.0 && git push origin trunk 1.2.0
    ```
 
-6. Build the release and open it on GitHub:
+6. Publish the release:
 
    ```bash
    make release V=1.2.0
    ```
 
-   It stops if the tag, version or signature is wrong. Then it builds the zips and opens the `build` folder and GitHub's new release page. The tag, title and notes are filled in; the notes are the version's `CHANGELOG.md` section and the SHA-256 of `Resizer.zip`.
+   It stops if the tag, version or signature is wrong. Then it builds `Resizer.zip` with the app and `Resizer.dSYM.zip` with its debug symbols, and pushes them to a temporary branch. The Release workflow on GitHub publishes them and deletes the branch. The notes are the version's `CHANGELOG.md` section and the SHA-256 of `Resizer.zip`. At the end it checks that the public download is the file built here.
 
-7. Publish it on that page:
+   To look the release over before it is public, use `make release V=1.2.0 DRAFT=1`. Then publish the draft on GitHub.
 
-   1. Drag `build/Resizer.zip` and `build/Resizer.dSYM.zip` into the attachments box. Keep the names. The app ships without symbols, so the dSYM is the only way to read a crash report from this build.
-   2. Leave "Set as the latest release" checked and click **Publish release**.
+   If it says GitHub has not finished, look at the [Release workflow](https://github.com/josephscott/resizer/actions/workflows/release.yml). It is safe to run `make release` again.
 
-8. Test the install command from the README on a Mac, or a user account, that has the previous version. Check About Resizer shows the new version.
+7. Test the install command from the README on a Mac, or a user account, that has the previous version. Check About Resizer shows the new version.
+
+The app ships without symbols, so `Resizer.dSYM.zip` is the only way to read a crash report from that build.
 
 ## Changelog
 

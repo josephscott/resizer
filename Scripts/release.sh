@@ -1,8 +1,13 @@
 #!/bin/bash
-# Checks and builds a release, then opens GitHub's new release page with the
-# tag, title and notes filled in. Drag in the two zips and publish it there.
+# Checks, builds and publishes a GitHub release.
 #
-#   Scripts/release.sh 1.2.0      (or: make release V=1.2.0)
+#   Scripts/release.sh 1.2.0              (or: make release V=1.2.0)
+#   DRAFT=1 Scripts/release.sh 1.2.0      leaves it as a draft on GitHub
+#
+# The app is built and signed here, so the certificate never leaves this Mac.
+# The files go to GitHub as a commit on a temporary branch, release-upload/1.2.0,
+# using the same git access as any push. .github/workflows/release.yml then runs
+# Scripts/publish-release.sh there, which publishes them and deletes the branch.
 #
 # Run it after the version's tag is pushed, see RELEASING.md.
 set -euo pipefail
@@ -15,7 +20,8 @@ V="${1:-}"
 [ -n "$V" ] || fail "no version given, e.g. make release V=1.2.0"
 
 APP="build/Resizer.app"
-NEW_RELEASE="https://github.com/josephscott/resizer/releases/new"
+REPO_URL="https://github.com/josephscott/resizer"
+UPLOAD="refs/heads/release-upload/$V"
 
 # The build must come from exactly what the tag points at, here and on GitHub.
 [ -z "$(git status --porcelain)" ] || fail "there are uncommitted changes"
@@ -37,14 +43,56 @@ case "$SIGNATURE" in
     *) fail "the app is ad-hoc signed, rebuild it with your certificate: make -B app" ;;
 esac
 
-NOTES="$(make -s notes V="$V")"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
 
-urlencode() { printf '%s' "$1" | perl -0777 -pe 's/([^A-Za-z0-9._~-])/sprintf("%%%02X", ord($1))/seg'; }
+make -s notes V="$V" > "$WORK/notes.md"
+cp build/Resizer.zip build/Resizer.dSYM.zip "$WORK/"
+(cd "$WORK" && shasum -a 256 Resizer.zip Resizer.dSYM.zip > SHA256SUMS)
+if [ -n "${DRAFT:-}" ]; then touch "$WORK/draft"; fi
 
-open "$NEW_RELEASE?tag=$(urlencode "$V")&title=$(urlencode "Resizer $V")&body=$(urlencode "$NOTES")"
-open build
+# Commit the files in release/ on top of the tag. A separate index leaves the
+# checkout and the current branch alone.
+COMMIT="$(
+    set -e
+    export GIT_INDEX_FILE="$WORK/index"
+    git read-tree HEAD
+    for f in Resizer.zip Resizer.dSYM.zip SHA256SUMS notes.md draft; do
+        [ -f "$WORK/$f" ] || continue
+        blob="$(git hash-object -w --no-filters "$WORK/$f")"
+        git update-index --add --cacheinfo "100644,$blob,release/$f"
+    done
+    git commit-tree "$(git write-tree)" -p HEAD -m "Files for release $V"
+)"
 
-echo
-echo "Resizer $V is ready. In the browser, drag in both files and publish:"
-echo "  build/Resizer.zip"
-echo "  build/Resizer.dSYM.zip"
+# Forced, so a new attempt replaces the branch a failed one left behind.
+git push --quiet --force origin "$COMMIT:$UPLOAD"
+
+echo "Uploaded. Waiting for GitHub to publish it."
+# The workflow deletes the branch as its last step. A failed check, such as a
+# dropped connection, counts as not finished.
+DONE=""
+for _ in $(seq "${WAIT_TRIES:-60}"); do
+    sleep "${WAIT_SECONDS:-5}"
+    if LEFT="$(git ls-remote origin "$UPLOAD")" && [ -z "$LEFT" ]; then
+        DONE=1
+        break
+    fi
+done
+if [ -z "$DONE" ]; then
+    echo "GitHub has not finished. See what happened at $REPO_URL/actions" >&2
+    exit 1
+fi
+git update-ref -d "refs/remotes/origin/release-upload/$V"
+
+if [ -n "${DRAFT:-}" ]; then
+    echo "The draft is ready, look for it at $REPO_URL/releases"
+    exit 0
+fi
+
+curl -fsSL --retry 5 --retry-all-errors -o "$WORK/public.zip" "$REPO_URL/releases/download/$V/Resizer.zip"
+cmp "$WORK/public.zip" build/Resizer.zip || {
+    echo "The published Resizer.zip is not the one built here" >&2
+    exit 1
+}
+echo "Published, and the public Resizer.zip matches: $REPO_URL/releases/tag/$V"

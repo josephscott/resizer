@@ -1,0 +1,29 @@
+name: Release
+
+# Publishes the files that `make release` uploads (see Scripts/release.sh).
+# Only someone who can push to this repository can start it.
+on:
+  push:
+    branches: ["release-upload/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.ref }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Pinned to a commit (v5.1.0), since this job can publish releases.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Publish
+        run: Scripts/publish-release.sh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

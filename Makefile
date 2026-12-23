@@ -62,9 +62,9 @@ notes:
 	test -n "$$notes" || { echo "CHANGELOG.md has no '## $(V)' section" >&2; exit 1; }; \
 	printf '%s\n\nSHA-256 of Resizer.zip: %s\n' "$$notes" "$$(shasum -a 256 '$(ZIP)' | cut -d ' ' -f 1)"
 
-## release    Build a pushed tag and open GitHub to publish it, e.g. make release V=1.2.0
+## release    Build and publish a pushed tag, e.g. make release V=1.2.0 (DRAFT=1 for a draft)
 release:
-	@Scripts/release.sh "$(V)"
+	@DRAFT="$(DRAFT)" Scripts/release.sh "$(V)"
 
 ## debug      Debug build of the bare executable (no .app bundle)
 debug:
