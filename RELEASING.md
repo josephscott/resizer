@@ -62,6 +62,7 @@ The app ships without symbols, so `Resizer.dSYM.zip` is the only way to read a c
 
 Releases are signed with a self-signed certificate named `Resizer Signing`. macOS ties people's Accessibility permission to that exact certificate, so use the same one for every release. With any other, even a new one with the same name, everyone has to grant access again.
 
+- It expires on 2046-12-18. Its SHA-1 is `fd75940489369282540b37246cfcca540cd01e6b`, and `make release` checks for it.
 - Keep a backup of the certificate and its private key, as a password-protected `.p12` file outside this repository. Anyone who has the key can sign an app that macOS treats as Resizer.
 - `codesign` can't sign with an expired certificate. Installed copies keep working after it expires.
 - 1.1.0 and 2.0.0 were signed with an earlier certificate, `Joseph Scott`.

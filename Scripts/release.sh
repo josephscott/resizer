@@ -37,10 +37,12 @@ make test
 make zip verify
 
 # macOS ties the Accessibility permission to the certificate. Signed any other
-# way, everyone would have to grant access again.
-SIGNATURE="$(codesign -dvv "$APP" 2>&1)"
-case "$SIGNATURE" in
-    *"Authority=Resizer Signing"*) ;;
+# way, everyone would have to grant access again. This is the SHA-1 of the
+# Resizer Signing certificate, as macOS records it in the app's signature.
+CERTIFICATE="fd75940489369282540b37246cfcca540cd01e6b"
+REQUIREMENT="$(codesign -d -r- "$APP" 2>&1)"
+case "$REQUIREMENT" in
+    *"certificate leaf = H\"$CERTIFICATE\""*) ;;
     *) fail "the app is not signed with the Resizer Signing certificate, rebuild it: make -B app" ;;
 esac
 
