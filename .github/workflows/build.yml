@@ -55,7 +55,7 @@ jobs:
       - name: Package zip
         run: make zip
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Resizer-${{ github.event.pull_request.number && format('pr{0}', github.event.pull_request.number) || github.ref_name }}
           path: build/Resizer.zip
