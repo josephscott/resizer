@@ -9,7 +9,7 @@ Requires macOS 14 (Sonoma) or later, on Apple silicon or Intel.
 1. Open Terminal and run:
 
    ```bash
-   d="$(mktemp -d)" && curl -fsSL -o "$d/Resizer.zip" https://github.com/josephscott/resizer/releases/latest/download/Resizer.zip && rm -rf /Applications/Resizer.app && ditto -x -k "$d/Resizer.zip" /Applications && rm -rf "$d" && open /Applications/Resizer.app
+   d="$(mktemp -d)" && curl -fsSL -o "$d/Resizer.zip" https://github.com/josephscott/resizer/releases/latest/download/Resizer.zip && (pkill -x Resizer; rm -rf /Applications/Resizer.app) && ditto -x -k "$d/Resizer.zip" /Applications && rm -rf "$d" && open /Applications/Resizer.app
    ```
 
 2. Click the Resizer icon in the menu bar and pick a size. macOS asks for Accessibility access. Open System Settings and turn on Resizer.
@@ -50,7 +50,7 @@ macOS only lets an app resize other apps' windows after you allow it under Syste
 
 ## Updating
 
-Quit Resizer, then run the install command again.
+Run the install command again. It quits Resizer, replaces it and opens the new version.
 
 If resizing stops working after an update, open System Settings → Privacy & Security → Accessibility, remove Resizer with the − button, then pick a size again to turn it back on.
 
