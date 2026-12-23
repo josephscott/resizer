@@ -4,6 +4,9 @@ Changes people using Resizer will notice. Add each one under Unreleased as it la
 
 ## Unreleased
 
+
+## 2.0.0 - 2026-12-22
+
 - Uses less memory, about 3 MB less when idle.
 - Smaller download.
 - Other programs can no longer load code into Resizer to use its Accessibility access.
