@@ -42,34 +42,38 @@ Replace `1.2.0` with the new version.
    git commit -am "Release 1.2.0" && git tag 1.2.0 && git push origin trunk 1.2.0
    ```
 
-6. Build the zips, `Resizer.zip` with the app and `Resizer.dSYM.zip` with its debug symbols:
+6. Publish the release:
+
+   ```bash
+   make release V=1.2.0
+   ```
+
+   It builds and uploads `Resizer.zip` with the app and `Resizer.dSYM.zip` with its debug symbols. The notes are the version's `CHANGELOG.md` section and the zip's SHA-256. It stops before publishing if the tag, version or signature is wrong.
+
+   This needs the [GitHub CLI](https://cli.github.com), signed in once with `gh auth login`. To publish without it, see below.
+
+7. Test the install command from the README on a Mac, or a user account, that has the previous version. Check About Resizer shows the new version.
+
+## Publishing without the GitHub CLI
+
+In place of step 6:
+
+1. Build the zips:
 
    ```bash
    make zip
    ```
 
-7. Copy the release notes, the version's `CHANGELOG.md` section and the zip's SHA-256, to the clipboard:
+2. Copy the release notes to the clipboard:
 
    ```bash
    make notes V=1.2.0 | pbcopy
    ```
 
-8. Create the release on GitHub:
-
-   1. Open https://github.com/josephscott/resizer/releases/new
-   2. Choose a tag: `1.2.0`.
-   3. Release title: `Resizer 1.2.0`.
-   4. Paste the notes into the description.
-   5. Drag `build/Resizer.zip` and `build/Resizer.dSYM.zip` into the attachments box. Keep the names. The app ships without symbols, so the dSYM is the only way to read a crash report from this build.
-   6. Leave "Set as the latest release" checked and click **Publish release**.
-
-   To open the folder with the zips in Finder:
-
-   ```bash
-   open build
-   ```
-
-9. Test the install command from the README on a Mac, or a user account, that has the previous version. Check About Resizer shows the new version.
+3. Open https://github.com/josephscott/resizer/releases/new and choose the tag `1.2.0`. The title is `Resizer 1.2.0`.
+4. Paste the notes into the description.
+5. Drag `build/Resizer.zip` and `build/Resizer.dSYM.zip` into the attachments box. Keep the names. The app ships without symbols, so the dSYM is the only way to read a crash report from this build.
+6. Leave "Set as the latest release" checked and click **Publish release**.
 
 ## Changelog
 

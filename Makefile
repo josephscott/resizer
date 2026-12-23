@@ -22,7 +22,7 @@ INPUTS  := $(SOURCES) Resources/Info.plist Resources/AppIcon.icns Scripts/build-
 export CODESIGN_IDENTITY
 
 .DEFAULT_GOAL := app
-.PHONY: app zip version notes debug test run stop status verify install uninstall icon clean help
+.PHONY: app zip version notes release debug test run stop status verify install uninstall icon clean help
 
 ## app        Build and sign build/Resizer.app (release, universal)
 app: $(APP_BIN)
@@ -61,6 +61,10 @@ notes:
 	@notes="$$(awk -v v='$(V)' '/^## /{f = ($$2 == v); next} f { if ($$0 == "") { b++; next } if (n++) for (; b > 0; b--) print ""; b = 0; print }' CHANGELOG.md)"; \
 	test -n "$$notes" || { echo "CHANGELOG.md has no '## $(V)' section" >&2; exit 1; }; \
 	printf '%s\n\nSHA-256 of Resizer.zip: %s\n' "$$notes" "$$(shasum -a 256 '$(ZIP)' | cut -d ' ' -f 1)"
+
+## release    Publish a pushed tag as a GitHub release, e.g. make release V=1.2.0
+release:
+	@Scripts/release.sh "$(V)"
 
 ## debug      Debug build of the bare executable (no .app bundle)
 debug:
