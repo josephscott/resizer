@@ -83,6 +83,7 @@ status: app
 ## verify     Check the code signature and show who signed the app
 verify: app
 	codesign --verify --strict --verbose=2 "$(APP)"
+	@codesign -dv "$(APP)" 2>&1 | grep -q 'flags=.*runtime' || { echo "The hardened runtime is off" >&2; exit 1; }
 	@codesign -dvv "$(APP)" 2>&1 | grep -E '^(Identifier|Authority|Signature|TeamIdentifier)='
 
 ## install    Copy the app to /Applications (override with INSTALL_DIR=...)

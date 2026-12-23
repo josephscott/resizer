@@ -71,7 +71,9 @@ if [ -f Resources/AppIcon.icns ]; then
     cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 fi
 
-codesign --force --sign "$IDENTITY" --identifier org.josephscott.Resizer "$APP"
+# The hardened runtime stops other programs from loading code into Resizer and
+# using its Accessibility permission.
+codesign --force --options runtime --sign "$IDENTITY" --identifier org.josephscott.Resizer "$APP"
 
 if [ "$IDENTITY" = "-" ]; then
     echo "Built $APP (ad-hoc signed: Accessibility access must be re-granted after each build)"
