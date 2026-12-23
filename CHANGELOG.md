@@ -2,7 +2,7 @@
 
 Changes people using Resizer will notice. Add each one under Unreleased as it lands. RELEASING.md covers turning Unreleased into a version.
 
-## Unreleased
+## 3.0.0 - unreleased
 
 - **Accessibility access has to be turned on again after this update.** Resizer is signed with a new certificate, so macOS sees it as a different app. In System Settings → Privacy & Security → Accessibility, remove Resizer with the − button, then pick a size to turn it back on.
 - The message about Accessibility access explains what to do when Resizer already looks turned on.

@@ -27,6 +27,8 @@ UPLOAD="refs/heads/release-upload/$V"
 [ -z "$(git status --porcelain)" ] || fail "there are uncommitted changes"
 [ "$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)" = "$V" ] \
     || fail "Resources/Info.plist is not at version $V"
+grep -qE "^## ${V//./\\.} - [0-9]{4}-[0-9]{2}-[0-9]{2}\$" CHANGELOG.md \
+    || fail "CHANGELOG.md needs a line like: ## $V - $(date +%Y-%m-%d)"
 TAG="$(git rev-parse -q --verify "refs/tags/$V")" || fail "there is no tag $V"
 [ "$(git rev-parse "$TAG^{commit}")" = "$(git rev-parse HEAD)" ] \
     || fail "tag $V is not the commit checked out"
