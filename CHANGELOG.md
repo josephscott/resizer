@@ -7,6 +7,8 @@ Changes people using Resizer will notice. Add each one under Unreleased as it la
 - Uses less memory, about 3 MB less when idle.
 - Smaller download.
 - Other programs can no longer load code into Resizer to use its Accessibility access.
+- Fixed windows moving further than needed when an app limits their size.
+- An app that stops responding holds Resizer up for less time.
 
 ## 1.1.0 - 2026-11-13
 

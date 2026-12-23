@@ -22,7 +22,7 @@ INPUTS  := $(SOURCES) Resources/Info.plist Resources/AppIcon.icns Scripts/build-
 export CODESIGN_IDENTITY
 
 .DEFAULT_GOAL := app
-.PHONY: app zip version notes debug run stop status verify install uninstall icon clean help
+.PHONY: app zip version notes debug test run stop status verify install uninstall icon clean help
 
 ## app        Build and sign build/Resizer.app (release, universal)
 app: $(APP_BIN)
@@ -65,6 +65,10 @@ notes:
 ## debug      Debug build of the bare executable (no .app bundle)
 debug:
 	swift build
+
+## test       Run the unit tests (needs Xcode, not just the Command Line Tools)
+test:
+	swift test
 
 ## run        Build, quit any running Resizer, and launch the new build
 run: app stop

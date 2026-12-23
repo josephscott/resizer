@@ -57,7 +57,7 @@ enum WindowResizer {
         // Chrome/Electron apps animate or ignore AX resizes while enhanced
         // user interface is on, so switch it off for the duration.
         let app = AXUIElementCreateApplication(target.pid)
-        AXUIElementSetMessagingTimeout(app, 1.0)
+        AXUIElementSetMessagingTimeout(app, AXAttr.timeout)
         let enhancedKey = "AXEnhancedUserInterface"
         let wasEnhanced = AXAttr.bool(app, enhancedKey) == true
         if wasEnhanced { AXAttr.set(app, enhancedKey, bool: false) }
@@ -67,15 +67,18 @@ enum WindowResizer {
         let currentSize = AXAttr.size(window, kAXSizeAttribute) ?? target.frame.size
         let currentFrame = CGRect(origin: currentOrigin, size: currentSize)
 
-        var newOrigin = currentOrigin
-        if let visible = Geometry.visibleFrameQuartz(containing: currentFrame) {
-            newOrigin = adjustedOrigin(current: currentOrigin, newSize: size, visibleFrame: visible)
+        let visible = Geometry.visibleFrameQuartz(containing: currentFrame)
+        func origin(for newSize: CGSize) -> CGPoint {
+            guard let visible else { return currentOrigin }
+            return adjustedOrigin(current: currentOrigin, newSize: newSize, visibleFrame: visible)
         }
+        let newOrigin = origin(for: size)
 
+        AXUIElementSetMessagingTimeout(window, AXAttr.resizeTimeout)
         let firstSet = AXAttr.set(window, kAXSizeAttribute, size: size)
         if firstSet != .success { return .failure(.apiFailure(firstSet.rawValue)) }
 
-        if abs(newOrigin.x - currentOrigin.x) > 0.5 || abs(newOrigin.y - currentOrigin.y) > 0.5 {
+        if differs(newOrigin, currentOrigin) {
             AXAttr.set(window, kAXPositionAttribute, point: newOrigin) // some windows can't move; ignore
         }
 
@@ -88,9 +91,20 @@ enum WindowResizer {
             return .failure(.apiFailure(AXError.cannotComplete.rawValue))
         }
 
+        // The app may have settled on another size than the one the window was
+        // moved for, so place it for the size it really has.
+        let finalOrigin = origin(for: actual)
+        if differs(finalOrigin, newOrigin) {
+            AXAttr.set(window, kAXPositionAttribute, point: finalOrigin)
+        }
+
         if shouldBringToFront { bringToFront(window, pid: target.pid) }
 
         return .success(ResizeResult(requested: size, actual: actual))
+    }
+
+    private static func differs(_ a: CGPoint, _ b: CGPoint) -> Bool {
+        abs(a.x - b.x) > 0.5 || abs(a.y - b.y) > 0.5
     }
 
     /// Raises `target` and activates its app. Returns false, doing nothing,

@@ -50,8 +50,7 @@ enum WindowLocator {
     /// or cannot be matched.
     static func axWindow(for target: WindowTarget) -> AXUIElement? {
         let app = AXUIElementCreateApplication(target.pid)
-        // A hung app must not freeze Resizer.
-        AXUIElementSetMessagingTimeout(app, 1.0)
+        AXUIElementSetMessagingTimeout(app, AXAttr.timeout)
 
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success,
@@ -62,6 +61,9 @@ enum WindowLocator {
         let windows: [AXUIElement] = array.compactMap { item in
             CFGetTypeID(item) == AXUIElementGetTypeID() ? (item as! AXUIElement) : nil
         }
+
+        // The app's timeout does not carry over to its windows.
+        for window in windows { AXUIElementSetMessagingTimeout(window, AXAttr.timeout) }
 
         // Preferred: exact match by window ID.
         for window in windows {
@@ -86,18 +88,31 @@ enum WindowLocator {
 
 /// Small helpers for reading and writing AX attributes.
 enum AXAttr {
+    /// Seconds to wait for an app to answer. A hung app must not freeze
+    /// Resizer. Applies only to the element it is set on.
+    static let timeout: Float = 1
+    /// Seconds to wait for a size change, which can make an app lay out its
+    /// whole window before it answers.
+    static let resizeTimeout: Float = 3
+
+    /// False for values no real window has, such as NaN or infinity. They come
+    /// from other apps, and converting them to Int would crash.
+    static func isPlausible(_ values: CGFloat...) -> Bool {
+        values.allSatisfy { abs($0) <= 1_000_000 }
+    }
+
     static func point(_ element: AXUIElement, _ name: String) -> CGPoint? {
         guard let value = copy(element, name), CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
         var point = CGPoint.zero
         // The CF type was verified above, so the cast cannot fail.
-        guard AXValueGetValue(value as! AXValue, .cgPoint, &point) else { return nil }
+        guard AXValueGetValue(value as! AXValue, .cgPoint, &point), isPlausible(point.x, point.y) else { return nil }
         return point
     }
 
     static func size(_ element: AXUIElement, _ name: String) -> CGSize? {
         guard let value = copy(element, name), CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
         var size = CGSize.zero
-        guard AXValueGetValue(value as! AXValue, .cgSize, &size) else { return nil }
+        guard AXValueGetValue(value as! AXValue, .cgSize, &size), isPlausible(size.width, size.height) else { return nil }
         return size
     }
 
