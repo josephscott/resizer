@@ -52,6 +52,8 @@ macOS only lets an app resize other apps' windows after you allow it under Syste
 
 Run the install command again. It quits Resizer, replaces it and opens the new version.
 
+Resizer does not check for updates itself. To hear about new versions, sign in to GitHub and choose **Watch → Custom → Releases** on the [project page](https://github.com/josephscott/resizer).
+
 If resizing stops working after an update, open System Settings → Privacy & Security → Accessibility, remove Resizer with the − button, then pick a size again to turn it back on.
 
 ## Uninstall
