@@ -17,8 +17,14 @@ concurrency:
 
 jobs:
   build:
-    # Needs Xcode 16 or later for Swift 6 (see Package.swift).
-    runs-on: macos-latest
+    # Every macOS version Resizer supports that GitHub offers, on both kinds of
+    # Mac. Needs Xcode 16 or later for Swift 6 (see Package.swift).
+    strategy:
+      # GitHub sometimes has no Mac of one kind free. Let the others finish.
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
       # No certificate on the runner, so sign ad-hoc. These builds are for
@@ -29,6 +35,8 @@ jobs:
 
       - name: Show toolchain
         run: |
+          sw_vers
+          uname -m
           xcodebuild -version
           swift --version
 
@@ -52,10 +60,20 @@ jobs:
             esac
           done
 
+      - name: Check it starts
+        run: |
+          open build/Resizer.app
+          sleep 8
+          pid="$(pgrep -x Resizer)" || { echo "::error::Resizer is not running"; exit 1; }
+          footprint "$pid" | grep phys_footprint || true
+
+      # One copy is enough, since every build is universal.
       - name: Package zip
+        if: matrix.os == 'macos-26'
         run: make zip
 
       - uses: actions/upload-artifact@v6
+        if: matrix.os == 'macos-26'
         with:
           name: Resizer-${{ github.event.pull_request.number && format('pr{0}', github.event.pull_request.number) || github.ref_name }}
           path: build/Resizer.zip
