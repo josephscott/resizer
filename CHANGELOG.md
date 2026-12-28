@@ -2,6 +2,10 @@
 
 Changes people using Resizer will notice. Add each one under Unreleased as it lands. RELEASING.md covers turning Unreleased into a version.
 
+## Unreleased
+
+- Picking a size right after a window leaves full screen works the first time. The crosshair could disappear at once.
+
 ## 3.0.0 - 2026-12-23
 
 - **Accessibility access has to be turned on again after this update.** Resizer is signed with a new certificate, so macOS sees it as a different app. In System Settings → Privacy & Security → Accessibility, remove Resizer with the − button, then pick a size to turn it back on.

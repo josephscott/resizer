@@ -13,6 +13,8 @@ final class PickController {
     }
 
     private var overlays: [Overlay] = []
+    /// The screens the overlays were made for.
+    private var screenFrames: [CGRect] = []
     private var size: WindowSize?
     private var snapshot: [WindowTarget] = []
     private var hovered: WindowTarget?
@@ -39,6 +41,7 @@ final class PickController {
         snapshot = WindowLocator.snapshot()
         hovered = nil
 
+        screenFrames = NSScreen.screens.map(\.frame)
         for screen in NSScreen.screens {
             let window = OverlayWindow(screen: screen)
             let view = OverlayView(frame: CGRect(origin: .zero, size: screen.frame.size))
@@ -207,7 +210,12 @@ final class PickController {
         ) { [weak self] _ in self?.leavePickMode() }))
         observers.append((center, center.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
-        ) { [weak self] _ in self?.cancel() }))
+        ) { [weak self] _ in
+            // Also posted when no screen changed: after a window leaves full
+            // screen, it arrives late, just as pick mode starts.
+            guard let self, NSScreen.screens.map(\.frame) != self.screenFrames else { return }
+            self.cancel()
+        }))
         observers.append((workspace, workspace.addObserver(
             forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in
