@@ -4,6 +4,8 @@ Changes people using Resizer will notice. Add each one under Unreleased as it la
 
 ## Unreleased
 
+## 3.1.0 - 2026-12-28
+
 - **Requires macOS 15 or later.** On macOS 14, stay on 3.0.0. The install command would replace it with a version that does not open.
 - Picking a size right after a window leaves full screen works the first time. The crosshair could disappear at once.
 - ⌘Z undoes changes in Edit Sizes, such as a removed size, and ⇧⌘Z redoes them, until you close the window.
