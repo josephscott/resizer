@@ -25,7 +25,7 @@ Done.
 - Click the menu bar icon, pick a size, then click a window. With the menu open, 1–9 picks a size.
 - Hold Shift when clicking to resize more windows. Press Esc when you're done.
 - Esc or right-click cancels.
-- **Edit Sizes…** adds, removes, names and reorders sizes.
+- **Edit Sizes…** adds, removes, names and reorders sizes. ⌘Z undoes a change while the window is open.
 - **Open at Login** starts Resizer when you log in.
 
 Some apps have a minimum or maximum window size. When that happens Resizer shows the size the window ended up at.

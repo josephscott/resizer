@@ -15,6 +15,7 @@ private final class SizesTableView: NSTableView {
 }
 
 /// The "Edit Sizes" window: add, remove, rename, change and reorder sizes.
+/// Every change is saved at once and can be undone until the window closes.
 final class SizeEditorWindowController: NSWindowController, NSWindowDelegate, NSTableViewDataSource, NSTableViewDelegate {
     private enum Column {
         static let name = NSUserInterfaceItemIdentifier("name")
@@ -236,23 +237,52 @@ final class SizeEditorWindowController: NSWindowController, NSWindowDelegate, NS
         guard sizes.indices.contains(row), tableView.tableColumns.indices.contains(column) else { return }
         let identifier = tableView.tableColumns[column].identifier
         let trimmed = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        var edited = sizes
 
         if identifier == Column.name {
-            sizes[row].name = trimmed
+            edited[row].name = trimmed
             field.stringValue = trimmed
         } else if let value = Int(trimmed) {
             let clamped = WindowSize.clamp(value)
             if identifier == Column.width {
-                sizes[row].width = clamped
+                edited[row].width = clamped
             } else {
-                sizes[row].height = clamped
+                edited[row].height = clamped
             }
             field.stringValue = String(clamped)
         } else {
             field.stringValue = text(for: sizes[row], column: identifier)
             return
         }
-        store.replaceAll(sizes)
+        change(to: edited, actionName: "Edit Size")
+    }
+
+    /// Saves a changed list and makes the change undoable. The caller updates
+    /// the table.
+    private func change(to newSizes: [WindowSize], actionName: String) {
+        let oldSizes = sizes
+        guard newSizes != oldSizes else { return }
+        sizes = newSizes
+        store.replaceAll(newSizes)
+        guard let undoManager = window?.undoManager else { return }
+        undoManager.registerUndo(withTarget: self) { $0.restore(oldSizes, actionName: actionName) }
+        undoManager.setActionName(actionName)
+    }
+
+    /// Undoes or redoes a change, and selects the sizes it brought back or altered.
+    private func restore(_ oldSizes: [WindowSize], actionName: String) {
+        // A field still being edited may be about to disappear.
+        if let editor = window?.firstResponder as? NSText, let field = editor.delegate as? NSTextField {
+            field.abortEditing()
+        }
+        let replaced = sizes
+        change(to: oldSizes, actionName: actionName)
+        tableView.reloadData()
+        let rows = IndexSet(sizes.indices.filter { !replaced.contains(sizes[$0]) })
+        tableView.selectRowIndexes(rows, byExtendingSelection: false)
+        if let first = rows.first { tableView.scrollRowToVisible(first) }
+        window?.makeFirstResponder(tableView)
+        updateRemoveButton()
     }
 
     // MARK: - Add / remove
@@ -267,8 +297,7 @@ final class SizeEditorWindowController: NSWindowController, NSWindowDelegate, NS
 
     private func addSize() {
         window?.makeFirstResponder(nil)
-        sizes.append(WindowSize(name: "", width: 1920, height: 1080))
-        store.replaceAll(sizes)
+        change(to: sizes + [WindowSize(name: "", width: 1920, height: 1080)], actionName: "Add Size")
         tableView.reloadData()
         let row = sizes.count - 1
         tableView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
@@ -280,10 +309,8 @@ final class SizeEditorWindowController: NSWindowController, NSWindowDelegate, NS
         window?.makeFirstResponder(nil)
         let selected = tableView.selectedRowIndexes
         guard let lowest = selected.first else { return }
-        for index in selected.reversed() where sizes.indices.contains(index) {
-            sizes.remove(at: index)
-        }
-        store.replaceAll(sizes)
+        let remaining = sizes.indices.filter { !selected.contains($0) }.map { sizes[$0] }
+        change(to: remaining, actionName: selected.count == 1 ? "Remove Size" : "Remove Sizes")
         tableView.reloadData()
         if !sizes.isEmpty {
             tableView.selectRowIndexes(IndexSet(integer: min(lowest, sizes.count - 1)), byExtendingSelection: false)
@@ -325,11 +352,9 @@ final class SizeEditorWindowController: NSWindowController, NSWindowDelegate, NS
         let moving = dragged.map { sizes[$0] }
         // Removing rows above the drop point shifts the destination up.
         let destination = row - dragged.filter { $0 < row }.count
-        for index in dragged.reversed() {
-            sizes.remove(at: index)
-        }
-        sizes.insert(contentsOf: moving, at: destination)
-        store.replaceAll(sizes)
+        var reordered = sizes.indices.filter { !dragged.contains($0) }.map { sizes[$0] }
+        reordered.insert(contentsOf: moving, at: destination)
+        change(to: reordered, actionName: "Reorder Sizes")
         tableView.reloadData()
         tableView.selectRowIndexes(IndexSet(integersIn: destination..<(destination + moving.count)), byExtendingSelection: false)
         return true
@@ -339,5 +364,6 @@ final class SizeEditorWindowController: NSWindowController, NSWindowDelegate, NS
 
     func windowWillClose(_ notification: Notification) {
         window?.makeFirstResponder(nil)
+        window?.undoManager?.removeAllActions()
     }
 }
