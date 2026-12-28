@@ -5,7 +5,7 @@ Changes people using Resizer will notice. Add each one under Unreleased as it la
 ## Unreleased
 
 - Picking a size right after a window leaves full screen works the first time. The crosshair could disappear at once.
-- ⌘Z undoes changes in Edit Sizes, such as a removed size.
+- ⌘Z undoes changes in Edit Sizes, such as a removed size, and ⇧⌘Z redoes them, until you close the window.
 - Clicking a window of a frozen app says the app isn't responding, not that the window couldn't be found.
 - VoiceOver reads Resizer's messages, such as when a window can't be resized.
 
