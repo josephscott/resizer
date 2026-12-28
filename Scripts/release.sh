@@ -36,6 +36,7 @@ TAG="$(git rev-parse -q --verify "refs/tags/$V")" || fail "there is no tag $V"
     || fail "tag $V is not on GitHub, run git push origin trunk $V"
 
 make test
+make check-windows
 make zip verify
 
 # macOS ties the Accessibility permission to the certificate. Signed any other

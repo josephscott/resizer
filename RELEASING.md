@@ -26,7 +26,7 @@ Replace `1.2.0` with the new version.
    make clean && make run
    ```
 
-   Check About Resizer shows the new version, then resize a few windows.
+   Check About Resizer shows the new version, then resize a few windows. `make check-windows` tries the common cases on test windows. The first time, it needs Accessibility access for "Resizer Window Checks".
 
 4. Check the signature:
 
@@ -48,7 +48,7 @@ Replace `1.2.0` with the new version.
    make release V=1.2.0
    ```
 
-   It stops if the tag, version or signature is wrong, or a test fails. Then it builds `Resizer.zip` with the app and `Resizer.dSYM.zip` with its debug symbols, and pushes them to a temporary branch. The Release workflow on GitHub publishes them and deletes the branch. The notes are the version's `CHANGELOG.md` section and the SHA-256 of `Resizer.zip`. At the end it checks that the public download is the file built here.
+   Leave the mouse and keyboard alone while it checks real windows, about 20 seconds. It stops if the tag, version or signature is wrong, or a test fails. Then it builds `Resizer.zip` with the app and `Resizer.dSYM.zip` with its debug symbols, and pushes them to a temporary branch. The Release workflow on GitHub publishes them and deletes the branch. The notes are the version's `CHANGELOG.md` section and the SHA-256 of `Resizer.zip`. At the end it checks that the public download is the file built here.
 
    To look the release over before it is public, use `make release V=1.2.0 DRAFT=1`. Then publish the draft on GitHub.
 
