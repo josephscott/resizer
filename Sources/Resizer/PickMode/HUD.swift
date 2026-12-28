@@ -72,6 +72,12 @@ enum HUD {
         panel.orderFrontRegardless()
         self.panel = panel
 
+        // VoiceOver doesn't notice a panel that never takes the focus.
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
+            .announcement: message,
+            .priority: NSAccessibilityPriorityLevel.high.rawValue,
+        ])
+
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.15
             panel.animator().alphaValue = 1

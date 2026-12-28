@@ -6,6 +6,7 @@ Changes people using Resizer will notice. Add each one under Unreleased as it la
 
 - Picking a size right after a window leaves full screen works the first time. The crosshair could disappear at once.
 - Clicking a window of a frozen app says the app isn't responding, not that the window couldn't be found.
+- VoiceOver reads Resizer's messages, such as when a window can't be resized.
 
 ## 3.0.0 - 2026-12-23
 
