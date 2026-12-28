@@ -7,14 +7,15 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "Resizer",
-            path: "Sources/Resizer",
-            swiftSettings: [.swiftLanguageMode(.v5)]
+            path: "Sources/Resizer"
         ),
         .testTarget(
             name: "ResizerTests",
             dependencies: ["Resizer"],
-            path: "Tests/ResizerTests",
-            swiftSettings: [.swiftLanguageMode(.v5)]
+            path: "Tests/ResizerTests"
         ),
-    ]
+    ],
+    // For the whole package: Xcode 16 fails to build a universal app when it is
+    // set per target.
+    swiftLanguageModes: [.v5]
 )
