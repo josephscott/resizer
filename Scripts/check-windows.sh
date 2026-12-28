@@ -24,7 +24,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 # Everything except Resizer's own main.swift.
 find Sources/Resizer -name '*.swift' ! -name main.swift -print0 \
-    | xargs -0 swiftc -O -swift-version 5 -target "$(uname -m)-apple-macos14.0" \
+    | xargs -0 swiftc -O -swift-version 5 -target "$(uname -m)-apple-macos15.0" \
         -o "$APP/Contents/MacOS/checks" Tests/WindowChecks/*.swift
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

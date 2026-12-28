@@ -2,7 +2,7 @@
 
 A macOS menu bar app that resizes a window to an exact size. Pick a size from the menu, then click the window.
 
-Requires macOS 14 (Sonoma) or later, on Apple silicon or Intel.
+Requires macOS 15 (Sequoia) or later, on Apple silicon or Intel. On macOS 14, use [Resizer 3.0.0](https://github.com/josephscott/resizer/releases/tag/3.0.0), the last version that runs there.
 
 ## Install
 
