@@ -52,17 +52,19 @@ enum WindowLocator {
         snapshot.first { $0.frame.contains(quartzPoint) }
     }
 
-    /// The Accessibility element for `target`, or nil if it no longer exists
-    /// or cannot be matched.
-    static func axWindow(for target: WindowTarget) -> AXUIElement? {
+    /// The Accessibility element for `target`. Fails if the app doesn't
+    /// answer, or the window no longer exists or cannot be matched.
+    static func axWindow(for target: WindowTarget) -> Result<AXUIElement, ResizeError> {
         let app = AXUIElementCreateApplication(target.pid)
         AXUIElementSetMessagingTimeout(app, AXAttr.timeout)
 
         var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success,
+        let answer = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value)
+        if answer == .cannotComplete { return .failure(.notResponding) }
+        guard answer == .success,
               let value, CFGetTypeID(value) == CFArrayGetTypeID(),
               let array = value as? [AnyObject]
-        else { return nil }
+        else { return .failure(.windowNotFound) }
 
         let windows: [AXUIElement] = array.compactMap { item in
             CFGetTypeID(item) == AXUIElementGetTypeID() ? (item as! AXUIElement) : nil
@@ -76,7 +78,7 @@ enum WindowLocator {
             for window in windows {
                 var id: CGWindowID = 0
                 if getWindowID(window, &id) == .success, id == target.windowID {
-                    return window
+                    return .success(window)
                 }
             }
         }
@@ -87,10 +89,10 @@ enum WindowLocator {
                   let size = AXAttr.size(window, kAXSizeAttribute) else { continue }
             if abs(pos.x - target.frame.origin.x) <= 2, abs(pos.y - target.frame.origin.y) <= 2,
                abs(size.width - target.frame.width) <= 2, abs(size.height - target.frame.height) <= 2 {
-                return window
+                return .success(window)
             }
         }
-        return nil
+        return .failure(.windowNotFound)
     }
 }
 

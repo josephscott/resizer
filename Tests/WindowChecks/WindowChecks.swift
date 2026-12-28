@@ -108,7 +108,7 @@ final class WindowChecks {
             let start = Date()
             let result = WindowResizer.resize(target, to: CGSize(width: 700, height: 480))
             let seconds = Date().timeIntervalSince(start)
-            guard case .failure = result else { throw Failure(reason: "resized a frozen window") }
+            try self.expect(result, error: .notResponding)
             guard seconds < 2 else { throw Failure(reason: "took \(seconds) seconds") }
         }
     }

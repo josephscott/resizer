@@ -15,6 +15,8 @@ struct ResizeResult: Equatable {
 enum ResizeError: Error, Equatable {
     /// Accessibility permission is missing.
     case notTrusted
+    /// The app is frozen, or too busy to answer in time.
+    case notResponding
     /// The window disappeared or could not be matched to an AX element.
     case windowNotFound
     /// The window is in native full screen.
@@ -28,6 +30,7 @@ enum ResizeError: Error, Equatable {
     var message: String {
         switch self {
         case .notTrusted: return "Resizer needs Accessibility access"
+        case .notResponding: return "The app isn't responding"
         case .windowNotFound: return "Couldn't find that window"
         case .fullScreen: return "Full-screen windows can't be resized"
         case .notResizable: return "This window can't be resized"
@@ -45,14 +48,18 @@ enum WindowResizer {
     static func resize(_ target: WindowTarget, to size: CGSize,
                        bringToFront shouldBringToFront: Bool = true) -> Result<ResizeResult, ResizeError> {
         guard AccessibilityPermission.isGranted else { return .failure(.notTrusted) }
-        guard let window = WindowLocator.axWindow(for: target) else { return .failure(.windowNotFound) }
+        let window: AXUIElement
+        switch WindowLocator.axWindow(for: target) {
+        case .success(let found): window = found
+        case .failure(let error): return .failure(error)
+        }
 
         if AXAttr.bool(window, "AXFullScreen") == true { return .failure(.fullScreen) }
 
         var settable: DarwinBoolean = false
-        guard AXUIElementIsAttributeSettable(window, kAXSizeAttribute as CFString, &settable) == .success,
-              settable.boolValue
-        else { return .failure(.notResizable) }
+        let answer = AXUIElementIsAttributeSettable(window, kAXSizeAttribute as CFString, &settable)
+        if answer == .cannotComplete { return .failure(.notResponding) }
+        guard answer == .success, settable.boolValue else { return .failure(.notResizable) }
 
         // Chrome/Electron apps animate or ignore AX resizes while enhanced
         // user interface is on, so switch it off for the duration.
@@ -76,6 +83,7 @@ enum WindowResizer {
 
         AXUIElementSetMessagingTimeout(window, AXAttr.resizeTimeout)
         let firstSet = AXAttr.set(window, kAXSizeAttribute, size: size)
+        if firstSet == .cannotComplete { return .failure(.notResponding) }
         if firstSet != .success { return .failure(.apiFailure(firstSet.rawValue)) }
 
         if differs(newOrigin, currentOrigin) {
@@ -88,7 +96,7 @@ enum WindowResizer {
         AXAttr.set(window, kAXSizeAttribute, size: size)
 
         guard let actual = AXAttr.size(window, kAXSizeAttribute) else {
-            return .failure(.apiFailure(AXError.cannotComplete.rawValue))
+            return .failure(.notResponding)
         }
 
         // The app may have settled on another size than the one the window was
@@ -111,7 +119,7 @@ enum WindowResizer {
     /// if the window is gone.
     @discardableResult
     static func bringToFront(_ target: WindowTarget) -> Bool {
-        guard let window = WindowLocator.axWindow(for: target) else { return false }
+        guard case .success(let window) = WindowLocator.axWindow(for: target) else { return false }
         bringToFront(window, pid: target.pid)
         return true
     }
